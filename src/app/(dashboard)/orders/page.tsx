@@ -8,6 +8,19 @@ import { formatDate } from "@/lib/utils";
 import { shownAccountName } from "@/lib/accounts/hold";
 import { memberIsRemoved } from "@/lib/members/visibility";
 import { OrderForm } from "@/components/orders/order-form";
+import { OrderEditButton, type EditableOrder } from "@/components/orders/order-edit-button";
+
+function orderEdit(order: {
+  notes?: string | null;
+  edit_note?: string | null;
+  edited_at?: string | null;
+}) {
+  const written = (order.edit_note ?? "").trim();
+  if (written || order.edited_at) return { edited: true, note: written };
+  const notes = (order.notes ?? "").trim();
+  if (notes.startsWith("EDITED|")) return { edited: true, note: notes.slice("EDITED|".length).trim() };
+  return { edited: false, note: "" };
+}
 
 function formatMoney(amount: number, currency: string) {
   try {
@@ -31,6 +44,7 @@ export default async function OrdersAdminPage({
 
   const params = await searchParams;
   const showForm = params.new === "1";
+  const superAdmin = scope.roleSlugs.includes("super_admin");
   const supabase = await createClient();
 
   const { data: orders } = await supabase
@@ -83,20 +97,35 @@ export default async function OrdersAdminPage({
                 <th className="p-3 font-medium">Account</th>
                 <th className="p-3 font-medium">Amount</th>
                 <th className="p-3 font-medium">Date</th>
+                {superAdmin ? <th className="p-3 font-medium">Edit</th> : null}
               </tr>
             </thead>
             <tbody>
               {visibleOrders.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="p-8 text-center text-neutral-500">
+                  <td colSpan={superAdmin ? 6 : 5} className="p-8 text-center text-neutral-500">
                     No orders recorded yet.
                   </td>
                 </tr>
               ) : (
-                visibleOrders.map((o) => (
+                visibleOrders.map((o) => {
+                  const edit = orderEdit(o);
+                  const memberName = (o.team_member as { full_name?: string } | null)?.full_name ?? "A member";
+                  const editable: EditableOrder = {
+                    id: o.id,
+                    memberName,
+                    orderAmount: o.order_amount,
+                    currency: o.currency || "USD",
+                    paymentSource: o.payment_source ?? null,
+                    grossAmount: o.gross_amount ?? null,
+                    feeAmount: o.fee_amount ?? null,
+                    edited: edit.edited,
+                    note: edit.note,
+                  };
+                  return (
                   <tr key={o.id} className="border-b hover:bg-neutral-50">
                     <td className="p-3 font-medium">
-                      {(o.team_member as { full_name?: string } | null)?.full_name ?? "—"}
+                      {memberName}
                     </td>
                     <td className="p-3">{o.gig_name ?? "—"}</td>
                     <td className="p-3 text-neutral-500">
@@ -108,10 +137,19 @@ export default async function OrdersAdminPage({
                       {o.order_amount != null
                         ? formatMoney(Number(o.order_amount), o.currency || "USD")
                         : "—"}
+                      {edit.edited && edit.note ? (
+                        <p className="mt-1 text-xs font-medium text-[#7b1e3a]">edited · {edit.note}</p>
+                      ) : null}
                     </td>
                     <td className="p-3 text-neutral-500">{formatDate(o.received_date)}</td>
+                    {superAdmin ? (
+                      <td className="p-3">
+                        <OrderEditButton order={editable} />
+                      </td>
+                    ) : null}
                   </tr>
-                ))
+                  );
+                })
               )}
             </tbody>
           </table>

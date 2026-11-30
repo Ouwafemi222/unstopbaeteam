@@ -25,10 +25,17 @@ export interface ManualPick {
   note: string;
 }
 
+export interface EarningNote {
+  id: string;
+  team_member_id: string;
+  note: string;
+}
+
 export interface MonthPack {
   auto: Record<string, Record<string, number>>;
   manual: Record<string, Record<string, ManualPick>>;
   stars: StarEvidence[];
+  earningNotes: EarningNote[];
 }
 
 export async function fetchAll<T>(
@@ -65,8 +72,12 @@ function keptDollars(
   if (row.payment_source === "outside") return dollars(amount, row.currency, rates);
 
   if (fee > 0) {
-    const net = gross > 0 ? Math.round((gross - fee) * 100) / 100 : amount;
-    return dollars(net, row.currency, rates);
+    if (gross > 0) return dollars(Math.round((gross - fee) * 100) / 100, row.currency, rates);
+    const impliedFee = Math.round(amount * 0.2 * 100) / 100;
+    if (amount > fee && Math.abs(fee - impliedFee) < 0.02) {
+      return dollars(Math.round((amount - fee) * 100) / 100, row.currency, rates);
+    }
+    return dollars(amount, row.currency, rates);
   }
   if (gross > 0 && amount > 0 && amount < gross) return dollars(amount, row.currency, rates);
 
@@ -156,6 +167,65 @@ export function shiftMonth(yearMonth: string, delta: number) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
 }
 
+const EDITED_NOTE = "EDITED|";
+
+type OrderRow = {
+  id: string;
+  team_member_id: string;
+  order_amount: number | null;
+  currency: string | null;
+  payment_source?: string | null;
+  gross_amount?: number | null;
+  fee_amount?: number | null;
+  notes?: string | null;
+  edit_note?: string | null;
+  edited_at?: string | null;
+};
+
+function orderEditNote(row: OrderRow) {
+  const written = (row.edit_note ?? "").trim();
+  if (written) return written;
+  const notes = (row.notes ?? "").trim();
+  if (notes.startsWith(EDITED_NOTE)) return notes.slice(EDITED_NOTE.length).trim();
+  return "";
+}
+
+function orderWasEdited(row: OrderRow) {
+  return Boolean(row.edited_at) || (row.notes ?? "").trim().startsWith(EDITED_NOTE);
+}
+
+async function loadOrderRows(
+  db: SupabaseClient,
+  bounds: { from: string; to: string }
+): Promise<OrderRow[]> {
+  const run = (columns: string) =>
+    fetchAll<OrderRow>((from, to) => {
+      const query = db
+        .from("orders_received")
+        .select(columns)
+        .gte("received_date", bounds.from)
+        .lte("received_date", bounds.to)
+        .range(from, to);
+      return query as unknown as PromiseLike<{
+        data: OrderRow[] | null;
+        error: { message: string } | null;
+      }>;
+    });
+  try {
+    return await run(
+      "id, team_member_id, order_amount, currency, payment_source, gross_amount, fee_amount, notes, edit_note, edited_at"
+    );
+  } catch {
+    try {
+      return await run(
+        "id, team_member_id, order_amount, currency, payment_source, gross_amount, fee_amount, notes"
+      );
+    } catch {
+      return run("id, team_member_id, order_amount, currency, notes");
+    }
+  }
+}
+
 export async function loadMonthPack(db: SupabaseClient, yearMonth: string): Promise<MonthPack> {
   const bounds = monthBounds(yearMonth);
   const rates = await loadRateTable();
@@ -190,14 +260,7 @@ export async function loadMonthPack(db: SupabaseClient, yearMonth: string): Prom
           .eq("year_month", yearMonth)
           .range(from, to)
       ),
-      fetchAll<{ team_member_id: string; order_amount: number | null; currency: string | null }>((from, to) =>
-        db
-          .from("orders_received")
-          .select("team_member_id, order_amount, currency")
-          .gte("received_date", bounds.from)
-          .lte("received_date", bounds.to)
-          .range(from, to)
-      ),
+      loadOrderRows(db, bounds),
       fetchAll<{ id: string; team_member_id: string }>((from, to) =>
         db
           .from("fiverr_accounts")
@@ -254,11 +317,29 @@ export async function loadMonthPack(db: SupabaseClient, yearMonth: string): Prom
     add(weeklyEarn, row.team_member_id, keptDollars(row, rates));
   }
   const orderEarn: Record<string, number> = {};
-  for (const row of orders) add(orderEarn, row.team_member_id, dollars(row.order_amount, row.currency, rates));
+  const earningNotes: EarningNote[] = [];
+  for (const row of orders) {
+    const note = orderEditNote(row);
+    if (note) earningNotes.push({ id: row.id, team_member_id: row.team_member_id, note });
+    const kept = orderWasEdited(row)
+      ? dollars(row.order_amount, row.currency, rates)
+      : keptDollars(
+          {
+            amount: row.order_amount,
+            currency: row.currency,
+            payment_source: row.payment_source ?? null,
+            gross_amount: row.gross_amount,
+            fee_amount: row.fee_amount,
+          },
+          rates
+        );
+    add(orderEarn, row.team_member_id, kept);
+  }
   const earn: Record<string, number> = {};
   for (const id of new Set([...Object.keys(weeklyEarn), ...Object.keys(orderEarn)])) {
+    const fromOrders = orderEarn[id] ?? 0;
     const weekly = weeklyEarn[id] ?? 0;
-    earn[id] = weekly > 0 ? weekly : (orderEarn[id] ?? 0);
+    earn[id] = fromOrders > 0 ? fromOrders : weekly;
   }
   const opened: Record<string, number> = {};
   const seenAccounts = new Set<string>();
@@ -306,5 +387,6 @@ export async function loadMonthPack(db: SupabaseClient, yearMonth: string): Prom
     },
     manual,
     stars,
+    earningNotes,
   };
 }

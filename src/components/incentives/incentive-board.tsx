@@ -433,7 +433,7 @@ export function IncentiveBoard({ readOnly = false }: { readOnly?: boolean }) {
                     : slot.slot === "top_accounts"
                     ? "Opening date decides the month. This month and last month are counted apart."
                     : slot.slot === "top_earner"
-                      ? "Dollars members keep. Fiverr takes 20% first, so $800 on Fiverr counts as $640. Outside payments stay as recorded."
+                      ? "Orders received, after the fee. Fiverr takes 20% first, so $800 counts as $640. An edited order uses the amount you set, and the note streams underneath."
                     : slot.slot === "five_stars"
                       ? "Counted from the 5-star screenshots members save"
                       : slot.source === "auto"
@@ -528,8 +528,22 @@ export function IncentiveBoard({ readOnly = false }: { readOnly?: boolean }) {
                 Showing {monthLabel(chosenMonth)}
                 {slot.slot === "prospects" ? " · read from Prospects members save" : ""}
                 {slot.slot === "office_prospects" ? " · read from Office prospects members save" : ""}
-                {slot.slot === "top_earner" ? " · Fiverr money is shown after the 20% fee" : ""}
+                {slot.slot === "top_earner" ? " · Fiverr orders are shown after the 20% fee" : ""}
               </p>
+              {slot.slot === "top_earner" && (pack?.earningNotes?.length ?? 0) > 0 ? (
+                <div className="mt-3 overflow-hidden rounded-full bg-[#f6e8ec] py-2">
+                  <div className="incentive-marquee flex w-max gap-10 whitespace-nowrap px-4 text-sm font-semibold text-[#7b1e3a]">
+                    {[...(pack?.earningNotes ?? []), ...(pack?.earningNotes ?? [])].map((item, index) => {
+                      const name = members.find((member) => member.id === item.team_member_id)?.full_name ?? "A member";
+                      return (
+                        <span key={`${item.id}-${index}`}>
+                          edited · {name} · {item.note}
+                        </span>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : null}
               {!pack ? (
                 <div className="mt-3 flex items-center gap-2 text-sm text-neutral-500">
                   <Loader2 className="h-4 w-4 animate-spin" />
