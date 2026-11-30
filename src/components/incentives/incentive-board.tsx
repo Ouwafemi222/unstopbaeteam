@@ -433,7 +433,7 @@ export function IncentiveBoard({ readOnly = false }: { readOnly?: boolean }) {
                     : slot.slot === "top_accounts"
                     ? "Opening date decides the month. This month and last month are counted apart."
                     : slot.slot === "top_earner"
-                      ? "Dollars members keep. Fiverr’s 20% is already removed. Outside payments stay as recorded."
+                      ? "Dollars members keep. Fiverr takes 20% first, so $800 on Fiverr counts as $640. Outside payments stay as recorded."
                     : slot.slot === "five_stars"
                       ? "Counted from the 5-star screenshots members save"
                       : slot.source === "auto"
@@ -528,6 +528,7 @@ export function IncentiveBoard({ readOnly = false }: { readOnly?: boolean }) {
                 Showing {monthLabel(chosenMonth)}
                 {slot.slot === "prospects" ? " · read from Prospects members save" : ""}
                 {slot.slot === "office_prospects" ? " · read from Office prospects members save" : ""}
+                {slot.slot === "top_earner" ? " · Fiverr money is shown after the 20% fee" : ""}
               </p>
               {!pack ? (
                 <div className="mt-3 flex items-center gap-2 text-sm text-neutral-500">
@@ -648,7 +649,7 @@ export function IncentiveBoard({ readOnly = false }: { readOnly?: boolean }) {
                         </div>
                         <p className="whitespace-nowrap text-right text-xs tabular-nums text-neutral-500">
                           {slot.unit === "$"
-                            ? `$${row.score.toLocaleString(undefined, { maximumFractionDigits: 2 })}`
+                            ? `$${row.score.toLocaleString(undefined, { maximumFractionDigits: 2 })} kept`
                             : slot.slot === "top_accounts"
                               ? `${row.score} this month · ${
                                   standings(slot.slot, slot.source, shiftMonth(chosenMonth, -1)).find(

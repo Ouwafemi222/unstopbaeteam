@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { lagosDayEndIso, lagosDayStartIso } from "@/lib/weekly-evaluation/week";
 import { getMemberImageUrl } from "@/lib/storage/member-uploads";
 import { INCENTIVE_SLOTS, placeFromScore, reasonsFromNote, type PickPlace } from "@/lib/incentives/catalog";
+import { applyFiverrFee } from "@/lib/money/earnings";
 
 export interface ProgressMember {
   id: string;
@@ -42,6 +43,35 @@ export async function fetchAll<T>(
     rows.push(...batch);
     if (batch.length < pageSize) return rows;
   }
+}
+
+/**
+ * Dollars a member keeps. Fiverr totals lose the 20% fee first.
+ * $800 on Fiverr counts as $640. Outside payments stay as recorded.
+ */
+function keptDollars(
+  row: {
+    amount: number | null;
+    currency: string | null;
+    payment_source: string | null;
+    gross_amount?: number | null;
+    fee_amount?: number | null;
+  },
+  rates: Record<string, number> | null
+) {
+  const amount = Number(row.amount ?? 0);
+  const gross = Number(row.gross_amount ?? 0);
+  const fee = Number(row.fee_amount ?? 0);
+  if (row.payment_source === "outside") return dollars(amount, row.currency, rates);
+
+  if (fee > 0) {
+    const net = gross > 0 ? Math.round((gross - fee) * 100) / 100 : amount;
+    return dollars(net, row.currency, rates);
+  }
+  if (gross > 0 && amount > 0 && amount < gross) return dollars(amount, row.currency, rates);
+
+  const base = gross > 0 ? gross : amount;
+  return dollars(applyFiverrFee(base).net, row.currency || "USD", rates);
 }
 
 /** Turn a saved amount into dollars. The bar never shows Naira. */
@@ -151,10 +181,12 @@ export async function loadMonthPack(db: SupabaseClient, yearMonth: string): Prom
         amount: number | null;
         currency: string | null;
         payment_source: string | null;
+        gross_amount: number | null;
+        fee_amount: number | null;
       }>((from, to) =>
         db
           .from("member_weekly_earnings")
-          .select("team_member_id, amount, currency, payment_source")
+          .select("team_member_id, amount, currency, payment_source, gross_amount, fee_amount")
           .eq("year_month", yearMonth)
           .range(from, to)
       ),
@@ -219,7 +251,7 @@ export async function loadMonthPack(db: SupabaseClient, yearMonth: string): Prom
   }
   const weeklyEarn: Record<string, number> = {};
   for (const row of earnings) {
-    add(weeklyEarn, row.team_member_id, dollars(row.amount, row.currency, rates));
+    add(weeklyEarn, row.team_member_id, keptDollars(row, rates));
   }
   const orderEarn: Record<string, number> = {};
   for (const row of orders) add(orderEarn, row.team_member_id, dollars(row.order_amount, row.currency, rates));
