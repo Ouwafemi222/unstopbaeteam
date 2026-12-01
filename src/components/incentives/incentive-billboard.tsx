@@ -3,7 +3,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { Gift } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { currentYearMonth, lagosYearMonth } from "@/lib/utils/dates";
 import type { Incentive } from "@/types/database";
+
+function postedThisMonth(item: Incentive, month: string) {
+  const stamp = item.updated_at || item.created_at;
+  return Boolean(stamp) && lagosYearMonth(stamp) === month;
+}
 
 export function IncentiveBillboard({ teamMemberId }: { teamMemberId?: string | null }) {
   const [items, setItems] = useState<Incentive[]>([]);
@@ -12,15 +18,18 @@ export function IncentiveBillboard({ teamMemberId }: { teamMemberId?: string | n
 
   useEffect(() => {
     let cancelled = false;
+    const month = currentYearMonth();
     supabase
       .from("incentives")
-      .select("id, title, detail, prize, team_member_id, is_active, created_at")
+      .select("id, title, detail, prize, team_member_id, is_active, created_at, updated_at")
       .eq("is_active", true)
       .order("created_at", { ascending: false })
       .then(({ data }) => {
         if (cancelled) return;
         const rows = ((data ?? []) as Incentive[]).filter(
-          (item) => !item.team_member_id || item.team_member_id === teamMemberId
+          (item) =>
+            postedThisMonth(item, month) &&
+            (!item.team_member_id || item.team_member_id === teamMemberId)
         );
         setItems(rows);
       });

@@ -79,6 +79,12 @@ export function currentYearMonth(): string {
   return format(toZonedTime(new Date(), TZ), "yyyy-MM");
 }
 
+/** Calendar month of a timestamp as YYYY-MM (Africa/Lagos). */
+export function lagosYearMonth(value: string | Date): string {
+  const date = value instanceof Date ? value : new Date(value);
+  return format(toZonedTime(date, TZ), "yyyy-MM");
+}
+
 /**
  * Build YYYY-MM options for month pickers: every month from January of the
  * current year through December of (current year + yearsAhead).

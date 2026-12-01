@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { ChevronDown, Gift, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { currentYearMonth, lagosYearMonth } from "@/lib/utils/dates";
 import type { Incentive } from "@/types/database";
 
 const SESSION_KEY = "incentive-entry-seen";
@@ -17,16 +18,19 @@ export function IncentiveEntryDrop({ teamMemberId }: { teamMemberId?: string | n
   useEffect(() => {
     if (sessionStorage.getItem(SESSION_KEY) === "1") return;
     let cancelled = false;
+    const month = currentYearMonth();
     supabase
       .from("incentives")
-      .select("id, title, detail, prize, team_member_id, is_active")
+      .select("id, title, detail, prize, team_member_id, is_active, created_at, updated_at")
       .eq("is_active", true)
       .order("created_at", { ascending: false })
       .then(({ data }) => {
         if (cancelled) return;
-        const rows = ((data ?? []) as Incentive[]).filter(
-          (item) => !item.team_member_id || item.team_member_id === teamMemberId
-        );
+        const rows = ((data ?? []) as Incentive[]).filter((item) => {
+          const stamp = item.updated_at || item.created_at;
+          const thisMonth = Boolean(stamp) && lagosYearMonth(stamp) === month;
+          return thisMonth && (!item.team_member_id || item.team_member_id === teamMemberId);
+        });
         setItems(rows);
         setHidden(rows.length === 0);
         setReady(true);
