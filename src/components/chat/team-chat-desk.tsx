@@ -124,28 +124,33 @@ export function TeamChatDesk({
 
     load();
 
-    const channel = supabase
-      .channel(`team-chat-${activeId}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "INSERT",
-          schema: "public",
-          table: "team_chat_messages",
-          filter: `chat_id=eq.${activeId}`,
-        },
-        (payload) => {
-          const row = payload.new as ChatMessage;
-          if (!row?.id) return;
-          setMessages((prev) => (prev.some((item) => item.id === row.id) ? prev : [...prev, row]));
-          if (row.sender_id !== meId) void markRead(activeId);
-        }
-      )
-      .subscribe();
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+    try {
+      channel = supabase
+        .channel(`team-chat-${activeId}-${Math.random().toString(36).slice(2, 8)}`)
+        .on(
+          "postgres_changes",
+          {
+            event: "INSERT",
+            schema: "public",
+            table: "team_chat_messages",
+            filter: `chat_id=eq.${activeId}`,
+          },
+          (payload) => {
+            const row = payload.new as ChatMessage;
+            if (!row?.id) return;
+            setMessages((prev) => (prev.some((item) => item.id === row.id) ? prev : [...prev, row]));
+            if (row.sender_id !== meId) void markRead(activeId);
+          }
+        )
+        .subscribe();
+    } catch (error) {
+      console.error(error);
+    }
 
     return () => {
       cancelled = true;
-      void supabase.removeChannel(channel);
+      if (channel) void supabase.removeChannel(channel);
     };
   }, [activeId, meId, supabase]);
 
@@ -456,7 +461,11 @@ export function TeamChatDesk({
           <p className="px-1 text-[11px] font-bold uppercase tracking-wider text-[#7b1e3a]">Your team</p>
           <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
             {[...team, ...(sponsor ? [sponsor] : [])]
-              .sort((a, b) => Number(online.has(b.id)) - Number(online.has(a.id)) || a.name.localeCompare(b.name))
+              .sort(
+                (a, b) =>
+                  Number(online.has(b.id)) - Number(online.has(a.id)) ||
+                  (a.name || "").localeCompare(b.name || "")
+              )
               .map((person) => {
                 const thread = chatFor(person.id);
                 const open = thread?.id === activeId;
