@@ -11,14 +11,17 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { DateInput } from "@/components/shared/date-input";
 import { uploadMemberImage } from "@/lib/storage/member-uploads";
+import { publishLiveEvent } from "@/lib/live/publish-live-event";
 
 const MAX_BYTES = 5 * 1024 * 1024;
 
 export function FiveStarForm({
   teamMemberId,
+  memberName,
   returnTo,
 }: {
   teamMemberId: string;
+  memberName: string;
   returnTo: string;
 }) {
   const [loading, setLoading] = useState(false);
@@ -94,6 +97,19 @@ export function FiveStarForm({
       return;
     }
 
+    const name = memberName.trim() || "A teammate";
+    publishLiveEvent({
+      kind: "five_star",
+      actorName: name,
+      summary: "received 5 stars",
+      href: "/incentives",
+      teamMemberId,
+    });
+    window.dispatchEvent(
+      new CustomEvent("five-star-champ", {
+        detail: { id: `local-${Date.now()}`, name },
+      })
+    );
     toast.success("5-star evidence saved");
     router.push(returnTo);
     router.refresh();

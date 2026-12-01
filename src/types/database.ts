@@ -395,7 +395,7 @@ export interface FineEarningAlert {
 }
 
 /** Slim public-safe activity row for the dashboard live pulse */
-export type TeamLiveEventKind = "message" | "account" | "order";
+export type TeamLiveEventKind = "message" | "account" | "order" | "five_star";
 
 export interface TeamLiveEvent {
   id: string;

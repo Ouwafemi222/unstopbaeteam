@@ -17,7 +17,11 @@ export default async function MyStarsNewPage() {
       icon={Star}
       tone="account"
     >
-      <FiveStarForm teamMemberId={scope.teamMember.id} returnTo="/my-stars" />
+      <FiveStarForm
+        teamMemberId={scope.teamMember.id}
+        memberName={scope.teamMember.preferred_name || scope.teamMember.full_name}
+        returnTo="/my-stars"
+      />
     </RecordPageShell>
   );
 }

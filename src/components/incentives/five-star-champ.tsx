@@ -1,0 +1,170 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Star, X } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
+import { isFiveStarLiveEvent } from "@/lib/live/five-star-event";
+import { memberIdIsRemoved } from "@/lib/members/visibility";
+import type { TeamLiveEvent } from "@/types/database";
+
+const STAR_STEP_MS = 200;
+const NAME_HOLD_MS = 3200;
+const CATCH_UP_MS = 15_000;
+
+type Champ = { id: string; name: string };
+
+export function FiveStarChamp() {
+  const supabase = createClient();
+  const queueRef = useRef<Champ[]>([]);
+  const showingRef = useRef(false);
+  const seenRef = useRef(new Set<string>());
+  const suppressNameRef = useRef<string | null>(null);
+  const [current, setCurrent] = useState<Champ | null>(null);
+  const [lit, setLit] = useState(0);
+  const [showName, setShowName] = useState(false);
+
+  const pump = useCallback(() => {
+    if (showingRef.current) return;
+    const next = queueRef.current.shift();
+    if (!next) return;
+    showingRef.current = true;
+    setLit(0);
+    setShowName(false);
+    setCurrent(next);
+  }, []);
+
+  const enqueue = useCallback(
+    (item: Champ, source: "local" | "live") => {
+      if (!item.id || !item.name || seenRef.current.has(item.id)) return;
+      if (source === "live" && suppressNameRef.current === item.name) {
+        suppressNameRef.current = null;
+        seenRef.current.add(item.id);
+        return;
+      }
+      seenRef.current.add(item.id);
+      if (source === "local") suppressNameRef.current = item.name;
+      queueRef.current.push(item);
+      pump();
+    },
+    [pump]
+  );
+
+  const finish = useCallback(() => {
+    showingRef.current = false;
+    setCurrent(null);
+    setLit(0);
+    setShowName(false);
+    pump();
+  }, [pump]);
+
+  useEffect(() => {
+    if (!current) return;
+    const timers = [1, 2, 3, 4, 5].map((step) =>
+      setTimeout(() => setLit(step), (step - 1) * STAR_STEP_MS)
+    );
+    const revealAt = 4 * STAR_STEP_MS + 180;
+    timers.push(setTimeout(() => setShowName(true), revealAt));
+    timers.push(setTimeout(finish, revealAt + NAME_HOLD_MS));
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      timers.forEach(clearTimeout);
+      document.body.style.overflow = prev;
+    };
+  }, [current, finish]);
+
+  useEffect(() => {
+    function onLocal(event: Event) {
+      const detail = (event as CustomEvent<Champ>).detail;
+      if (!detail?.name) return;
+      enqueue({ id: detail.id || `local-${Date.now()}`, name: detail.name }, "local");
+    }
+    window.addEventListener("five-star-champ", onLocal);
+
+    let cancelled = false;
+
+    async function boot() {
+      const { data } = await supabase
+        .from("team_live_events")
+        .select("id, kind, actor_name, summary, team_member_id, created_at")
+        .order("created_at", { ascending: false })
+        .limit(12);
+      if (cancelled) return;
+      const now = Date.now();
+      for (const row of (data as TeamLiveEvent[]) ?? []) {
+        if (!isFiveStarLiveEvent(row)) continue;
+        const age = now - new Date(row.created_at).getTime();
+        if (age > CATCH_UP_MS) continue;
+        if (await memberIdIsRemoved(supabase, row.team_member_id)) continue;
+        enqueue({ id: row.id, name: row.actor_name }, "live");
+      }
+    }
+
+    boot();
+
+    const channel = supabase
+      .channel("five-star-champ")
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "team_live_events" },
+        (payload) => {
+          const row = payload.new as TeamLiveEvent;
+          if (!row?.id || !isFiveStarLiveEvent(row)) return;
+          void memberIdIsRemoved(supabase, row.team_member_id).then((removed) => {
+            if (removed) return;
+            enqueue({ id: row.id, name: row.actor_name }, "live");
+          });
+        }
+      )
+      .subscribe();
+
+    return () => {
+      cancelled = true;
+      window.removeEventListener("five-star-champ", onLocal);
+      void supabase.removeChannel(channel);
+    };
+  }, [enqueue, supabase]);
+
+  if (!current) return null;
+
+  const countLabel = lit === 1 ? "1 star" : `${Math.max(lit, 1)} stars`;
+
+  return (
+    <div className="fixed inset-0 z-[85] flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-[#3d0c1c]/75 backdrop-blur-sm" onClick={finish} />
+      <div className="relative w-full max-w-md overflow-hidden rounded-3xl border border-white/20 bg-gradient-to-br from-[#5c1228] via-[#7b1e3a] to-[#3d0c1c] px-6 py-8 text-center text-white shadow-2xl order-win-pop">
+        <button
+          type="button"
+          onClick={finish}
+          className="absolute right-3 top-3 rounded-full bg-white/10 p-1.5 hover:bg-white/20"
+          aria-label="Close"
+        >
+          <X className="h-4 w-4" />
+        </button>
+        <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-rose-100">Pop champ</p>
+        <div className="mt-5 flex items-center justify-center gap-2 sm:gap-3" aria-hidden>
+          {[1, 2, 3, 4, 5].map((step) => {
+            const on = lit >= step;
+            return (
+              <Star
+                key={step}
+                className={`h-9 w-9 sm:h-11 sm:w-11 ${on ? "star-champ-pop fill-amber-300 text-amber-200" : "text-white/25"}`}
+                strokeWidth={1.6}
+              />
+            );
+          })}
+        </div>
+        <div className="mt-6 min-h-[5.5rem]">
+          {showName ? (
+            <div className="order-win-pop">
+              <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">{current.name}</h2>
+              <p className="mt-2 text-base text-rose-50/90">received 5 stars</p>
+            </div>
+          ) : (
+            <h2 className="text-4xl font-extrabold tracking-tight text-amber-200">{lit === 0 ? "1 star" : countLabel}</h2>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1,4 +1,4 @@
-export type LiveEventKind = "message" | "account" | "order";
+export type LiveEventKind = "message" | "account" | "order" | "five_star";
 
 /**
  * Fire-and-forget publish for the dashboard live pulse.

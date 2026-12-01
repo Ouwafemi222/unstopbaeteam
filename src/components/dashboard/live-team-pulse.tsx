@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Briefcase, MessageSquare, Radio, Trophy } from "lucide-react";
+import { Briefcase, MessageSquare, Radio, Star, Trophy } from "lucide-react";
+import { isFiveStarLiveEvent } from "@/lib/live/five-star-event";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { RelativeTime } from "@/components/shared/relative-time";
@@ -58,7 +59,7 @@ export function LiveTeamPulse({
         return next.slice(0, MAX_VISIBLE);
       });
 
-      if (options?.toast && event.kind !== "message") {
+      if (options?.toast && event.kind !== "message" && !isFiveStarLiveEvent(event)) {
         // Message toasts + sound are handled by MessageWinToasts on member dashboards
         toast.message(`${event.actor_name} ${event.summary}`, {
           description: event.kind === "order" ? "Team order win" : "Live team activity",
@@ -138,9 +139,10 @@ export function LiveTeamPulse({
     };
   }, [pushEvent, scheduleExit, variant, initialEvents]);
 
-  function eventIcon(kind: string) {
-    if (kind === "account") return Briefcase;
-    if (kind === "order") return Trophy;
+  function eventIcon(event: { kind: string; summary?: string | null }) {
+    if (isFiveStarLiveEvent(event)) return Star;
+    if (event.kind === "account") return Briefcase;
+    if (event.kind === "order") return Trophy;
     return MessageSquare;
   }
 
@@ -212,14 +214,17 @@ export function LiveTeamPulse({
 
             <div className="live-pulse-track flex gap-3 overflow-x-auto pb-0.5 min-w-0 flex-1">
               {items.map((event) => {
-                const Icon = eventIcon(event.kind);
+                const Icon = eventIcon(event);
                 const isOrder = event.kind === "order";
+                const isStar = isFiveStarLiveEvent(event);
                 const chip = (
                   <div
                     className={cn(
                       "live-pulse-chip inline-flex items-center gap-2 rounded-full border px-3.5 py-2 whitespace-nowrap shadow-sm",
                       event.exiting ? "live-pulse-exit" : "live-pulse-enter",
-                      isOrder
+                      isStar
+                        ? "border-amber-300/70 bg-gradient-to-r from-amber-50 to-white text-neutral-900 ring-1 ring-amber-200"
+                        : isOrder
                         ? "border-brand-orange/40 bg-gradient-to-r from-brand-orange-light to-white text-neutral-900 ring-1 ring-brand-orange/20"
                         : embedded
                           ? "border-emerald-300/30 bg-white text-neutral-900"
@@ -231,7 +236,9 @@ export function LiveTeamPulse({
                     <span
                       className={cn(
                         "flex h-7 w-7 items-center justify-center rounded-full",
-                        isOrder
+                        isStar
+                          ? "bg-[#7b1e3a] text-amber-200"
+                          : isOrder
                           ? "bg-brand-orange text-white"
                           : event.kind === "account"
                             ? "bg-brand-green-light text-brand-green-dark"
