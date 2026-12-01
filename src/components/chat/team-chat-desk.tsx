@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { ImagePlus, Loader2, MessageCircle, Smile, Sticker } from "lucide-react";
+import { ImageIcon, ImagePlus, Loader2, MessageCircle, Smile, Sticker } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -69,6 +69,36 @@ function chatWallpaperStyle(
   };
 }
 
+type WallpaperShot = { path: string; url: string } | null;
+
+function keepWallpaper(current: WallpaperShot, next: WallpaperShot) {
+  if (current?.path === next?.path) return current;
+  return next;
+}
+
+function ChatPicture({ path }: { path: string }) {
+  const [url, setUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`/api/team-chat/images?path=${encodeURIComponent(path)}`, { cache: "no-store" })
+      .then((response) => response.json())
+      .then((body: { url?: string | null }) => {
+        if (!cancelled && body.url) setUrl(body.url);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [path]);
+
+  if (!url) return <p className="text-xs opacity-70">Picture</p>;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={url} alt="Shared picture" className="max-h-64 max-w-full rounded-xl object-contain" />
+  );
+}
+
 function CountBadge({ count }: { count: number }) {
   if (count <= 0) return null;
   return (
@@ -113,8 +143,8 @@ export function TeamChatDesk({
   const [friendQuery, setFriendQuery] = useState("");
   const [friendHits, setFriendHits] = useState<ChatPerson[]>([]);
   const [searching, setSearching] = useState(false);
-  const [myWallpaper, setMyWallpaper] = useState<string | null>(null);
-  const [theirWallpaper, setTheirWallpaper] = useState<string | null>(null);
+  const [myWallpaper, setMyWallpaper] = useState<WallpaperShot>(null);
+  const [theirWallpaper, setTheirWallpaper] = useState<WallpaperShot>(null);
   const [wallpaperBusy, setWallpaperBusy] = useState(false);
   const [otherTyping, setOtherTyping] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
@@ -253,10 +283,13 @@ export function TeamChatDesk({
     async function loadWallpapers() {
       const query = otherId ? `?memberId=${encodeURIComponent(otherId)}` : "";
       const response = await fetch(`/api/team-chat/wallpaper${query}`, { cache: "no-store" });
-      const body = (await response.json().catch(() => ({}))) as { mine?: string | null; theirs?: string | null };
+      const body = (await response.json().catch(() => ({}))) as {
+        mine?: WallpaperShot;
+        theirs?: WallpaperShot;
+      };
       if (cancelled) return;
-      setMyWallpaper(body.mine ?? null);
-      setTheirWallpaper(body.theirs ?? null);
+      setMyWallpaper((current) => keepWallpaper(current, body.mine ?? null));
+      setTheirWallpaper((current) => keepWallpaper(current, body.theirs ?? null));
     }
     void loadWallpapers();
     const timer = setInterval(() => {
@@ -285,9 +318,9 @@ export function TeamChatDesk({
         const query = otherId ? `?memberId=${encodeURIComponent(otherId)}` : "";
         void fetch(`/api/team-chat/wallpaper${query}`, { cache: "no-store" })
           .then((response) => response.json())
-          .then((body: { mine?: string | null; theirs?: string | null }) => {
-            setMyWallpaper(body.mine ?? null);
-            setTheirWallpaper(body.theirs ?? null);
+          .then((body: { mine?: WallpaperShot; theirs?: WallpaperShot }) => {
+            setMyWallpaper((current) => keepWallpaper(current, body.mine ?? null));
+            setTheirWallpaper((current) => keepWallpaper(current, body.theirs ?? null));
           })
           .catch(() => {});
       });
@@ -326,13 +359,13 @@ export function TeamChatDesk({
     const form = new FormData();
     form.set("file", file);
     const response = await fetch("/api/team-chat/wallpaper", { method: "POST", body: form });
-    const body = (await response.json().catch(() => ({}))) as { url?: string | null; error?: string };
+    const body = (await response.json().catch(() => ({}))) as { path?: string; url?: string; error?: string };
     setWallpaperBusy(false);
-    if (!response.ok || !body.url) {
+    if (!response.ok || !body.path || !body.url) {
       toast.error(body.error || "Could not set that wallpaper");
       return;
     }
-    setMyWallpaper(body.url);
+    setMyWallpaper({ path: body.path, url: body.url });
     void typingChannel.current?.send({ type: "broadcast", event: "wallpaper", payload: { memberId: meId } });
   }
 
@@ -431,6 +464,47 @@ export function TeamChatDesk({
     setEmojiOpen(false);
     const row = data as ChatMessage;
     setMessages((prev) => (prev.some((item) => item.id === row.id) ? prev : [...prev, row]));
+  }
+
+  async function sendChatImage(file: File) {
+    if (!activeId || sending) return;
+    setSending(true);
+    const form = new FormData();
+    form.set("chatId", activeId);
+    form.set("file", file);
+    const uploaded = await fetch("/api/team-chat/images", { method: "POST", body: form });
+    const saved = (await uploaded.json().catch(() => ({}))) as { path?: string; error?: string };
+    if (!uploaded.ok || !saved.path) {
+      setSending(false);
+      toast.error(saved.error || "Could not send that picture");
+      return;
+    }
+    const { data, error } = await supabase
+      .from("team_chat_messages")
+      .insert({ chat_id: activeId, sender_id: meId, body: `IMAGE|${saved.path}` })
+      .select("id, sender_id, body, created_at")
+      .single();
+    setSending(false);
+    if (error || !data) {
+      toast.error(error?.message || "Could not send that picture");
+      return;
+    }
+    const row = data as ChatMessage;
+    setMessages((prev) => (prev.some((item) => item.id === row.id) ? prev : [...prev, row]));
+  }
+
+  function pastePicture(event: React.ClipboardEvent) {
+    const fromFiles = Array.from(event.clipboardData.files).find((item) => item.type.startsWith("image/"));
+    const fromItems = Array.from(event.clipboardData.items)
+      .filter((item) => item.type.startsWith("image/"))
+      .map((item) => item.getAsFile())
+      .find((item): item is File => Boolean(item));
+    const file = fromFiles || fromItems;
+    if (!file) return;
+    event.preventDefault();
+    const ext = file.type.includes("jpeg") ? "jpg" : file.type.includes("webp") ? "webp" : file.type.includes("gif") ? "gif" : "png";
+    const named = file.name.includes(".") ? file : new File([file], `screenshot.${ext}`, { type: file.type || "image/png" });
+    void sendChatImage(named);
   }
 
   function addEmoji(emoji: string) {
@@ -715,7 +789,7 @@ export function TeamChatDesk({
             <div
               ref={scroller}
               className="flex-1 space-y-3 overflow-y-auto bg-[#faf8f9] bg-no-repeat px-4 py-4"
-              style={chatWallpaperStyle(meId, active.otherId, myWallpaper, theirWallpaper)}
+              style={chatWallpaperStyle(meId, active.otherId, myWallpaper?.url ?? null, theirWallpaper?.url ?? null)}
             >
               {messages.length === 0 ? (
                 <p className="py-10 text-center text-sm text-neutral-500">
@@ -732,7 +806,9 @@ export function TeamChatDesk({
                           mine ? "bg-[#7b1e3a] text-white" : "border border-neutral-200 bg-white text-neutral-800"
                         )}
                       >
-                        {message.body.startsWith("STICKER|https://") ? (
+                        {message.body.startsWith("IMAGE|chat-images/") ? (
+                          <ChatPicture path={message.body.slice("IMAGE|".length)} />
+                        ) : message.body.startsWith("STICKER|https://") ? (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img src={message.body.slice("STICKER|".length)} alt="Sticker" className="h-28 w-28 object-contain" />
                         ) : (
@@ -748,7 +824,7 @@ export function TeamChatDesk({
                 })
               )}
             </div>
-            <form onSubmit={sendMessage} className="border-t border-neutral-100 p-3">
+            <form onSubmit={sendMessage} onPaste={pastePicture} className="border-t border-neutral-100 p-3">
               {stickerOpen ? (
                 <div className="mb-2 rounded-2xl bg-[#f6e8ec] p-2">
                   <div className="flex gap-2">
@@ -801,6 +877,26 @@ export function TeamChatDesk({
                 </div>
               ) : null}
               <div className="flex gap-2">
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  className="hidden"
+                  onChange={(event) => {
+                    const file = event.target.files?.[0] ?? null;
+                    event.target.value = "";
+                    if (file) void sendChatImage(file);
+                  }}
+                  id="chat-picture"
+                />
+                <button
+                  type="button"
+                  onClick={() => document.getElementById("chat-picture")?.click()}
+                  disabled={sending}
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-neutral-200 text-[#7b1e3a]"
+                  aria-label="Send a picture"
+                >
+                  <ImageIcon className="h-5 w-5" />
+                </button>
                 <button
                   type="button"
                   onClick={() => {
