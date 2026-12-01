@@ -105,7 +105,7 @@ export default async function TeamChatPage() {
           Chat
         </h1>
         <p className="mt-1 text-sm text-neutral-500">
-          Your team shows first. Add a person, then click their name to open the space where you chat.
+          Your team shows first. A number means new messages. Add someone outside your team as a friend and they stay in the list.
         </p>
       </div>
       <TeamChatDesk

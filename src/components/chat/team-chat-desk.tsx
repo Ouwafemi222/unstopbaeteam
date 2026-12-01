@@ -1,17 +1,25 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Loader2, MessageCircle } from "lucide-react";
+import { Loader2, MessageCircle, Smile, Sticker } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { RelativeTime } from "@/components/shared/relative-time";
+import { useChatUnread } from "@/components/chat/chat-unread";
+import { OnlineDot, useOnlineMembers } from "@/components/chat/team-presence";
 import { cn } from "@/lib/utils";
+
+const EMOJIS = [
+  "😀", "😁", "😂", "🤣", "😊", "😍", "😘", "😎",
+  "🤝", "👍", "👏", "🙏", "💪", "🔥", "⭐", "🎉",
+  "❤️", "💯", "✅", "👋", "😢", "😮", "🤔", "🚀",
+];
 
 export type ChatPerson = {
   id: string;
   name: string;
-  kind: "team" | "sponsor";
+  kind: "team" | "sponsor" | "friend";
 };
 
 export type ChatThread = {
@@ -33,6 +41,15 @@ function orderedPair(left: string, right: string) {
     : { member_a: right, member_b: left };
 }
 
+function CountBadge({ count }: { count: number }) {
+  if (count <= 0) return null;
+  return (
+    <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-orange px-1 text-[10px] font-bold text-white">
+      {count > 99 ? "99+" : count}
+    </span>
+  );
+}
+
 export function TeamChatDesk({
   meId,
   team,
@@ -47,15 +64,40 @@ export function TeamChatDesk({
   setupError: string | null;
 }) {
   const supabase = createClient();
+  const { counts } = useChatUnread(meId);
+  const online = useOnlineMembers();
   const [chats, setChats] = useState<ChatThread[]>(initialChats);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [addingId, setAddingId] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  const [emojiOpen, setEmojiOpen] = useState(false);
+  const [stickerOpen, setStickerOpen] = useState(false);
+  const [stickerQuery, setStickerQuery] = useState("happy");
+  const [stickers, setStickers] = useState<{ id: string; url: string }[]>([]);
+  const [stickerNote, setStickerNote] = useState<string | null>(null);
+  const [loadingStickers, setLoadingStickers] = useState(false);
+  const [friendQuery, setFriendQuery] = useState("");
+  const [friendHits, setFriendHits] = useState<ChatPerson[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [incoming, setIncoming] = useState<{ id: string; memberId: string; name: string }[]>([]);
+  const [outgoing, setOutgoing] = useState<{ id: string; memberId: string; name: string }[]>([]);
   const scroller = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const active = chats.find((chat) => chat.id === activeId) ?? null;
+  const directKey = [sponsor?.id ?? "", ...team.map((person) => person.id)].filter(Boolean).sort().join(",");
+  const directIds = new Set(directKey.split(",").filter(Boolean));
+  const friends = chats.filter((chat) => !directIds.has(chat.otherId));
+
+  async function markRead(chatId: string) {
+    const { error } = await supabase.from("team_chat_reads").upsert(
+      { chat_id: chatId, member_id: meId, last_read_at: new Date().toISOString() },
+      { onConflict: "chat_id,member_id" }
+    );
+    if (!error) window.dispatchEvent(new Event("team-chat-read"));
+  }
 
   useEffect(() => {
     if (!activeId) {
@@ -77,6 +119,7 @@ export function TeamChatDesk({
         return;
       }
       setMessages((data ?? []) as ChatMessage[]);
+      await markRead(activeId as string);
     }
 
     load();
@@ -95,6 +138,7 @@ export function TeamChatDesk({
           const row = payload.new as ChatMessage;
           if (!row?.id) return;
           setMessages((prev) => (prev.some((item) => item.id === row.id) ? prev : [...prev, row]));
+          if (row.sender_id !== meId) void markRead(activeId);
         }
       )
       .subscribe();
@@ -103,13 +147,53 @@ export function TeamChatDesk({
       cancelled = true;
       void supabase.removeChannel(channel);
     };
-  }, [activeId, supabase]);
+  }, [activeId, meId, supabase]);
 
   useEffect(() => {
     const node = scroller.current;
     if (!node) return;
     node.scrollTop = node.scrollHeight;
   }, [messages, activeId]);
+
+  useEffect(() => {
+    const query = friendQuery.trim();
+    if (query.length < 2) {
+      setFriendHits([]);
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      setSearching(true);
+      const response = await fetch(`/api/team-chat/people?q=${encodeURIComponent(query)}`);
+      const body = (await response.json().catch(() => ({ people: [] }))) as { people?: { id: string; name: string }[] };
+      if (cancelled) return;
+      setSearching(false);
+      setFriendHits(
+        (body.people ?? [])
+          .filter((person) => !directIds.has(person.id))
+          .map((person) => ({ id: person.id, name: person.name, kind: "friend" as const }))
+      );
+    }, 250);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [friendQuery, directKey]);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/team-chat/friends")
+      .then((response) => response.json())
+      .then((body: { incoming?: { id: string; memberId: string; name: string }[]; outgoing?: { id: string; memberId: string; name: string }[] }) => {
+        if (cancelled) return;
+        setIncoming(body.incoming ?? []);
+        setOutgoing(body.outgoing ?? []);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   function chatFor(personId: string) {
     return chats.find((chat) => chat.otherId === personId) ?? null;
@@ -119,6 +203,8 @@ export function TeamChatDesk({
     const existing = chatFor(person.id);
     if (existing) {
       setActiveId(existing.id);
+      setFriendQuery("");
+      setFriendHits([]);
       return;
     }
     setAddingId(person.id);
@@ -136,6 +222,51 @@ export function TeamChatDesk({
     const thread = { id: data.id as string, otherId: person.id, otherName: person.name };
     setChats((prev) => [thread, ...prev.filter((chat) => chat.id !== thread.id)]);
     setActiveId(thread.id);
+    setFriendQuery("");
+    setFriendHits([]);
+  }
+
+  async function sendFriendRequest(person: ChatPerson) {
+    setAddingId(person.id);
+    const response = await fetch("/api/team-chat/friends", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "request", memberId: person.id }),
+    });
+    const body = (await response.json().catch(() => ({}))) as { error?: string; pending?: boolean; name?: string };
+    setAddingId(null);
+    if (!response.ok) {
+      toast.error(body.error || "Could not send the friend request");
+      return;
+    }
+    setOutgoing((prev) =>
+      prev.some((item) => item.memberId === person.id)
+        ? prev
+        : [...prev, { id: `local-${person.id}`, memberId: person.id, name: body.name || person.name }]
+    );
+    setFriendQuery("");
+    setFriendHits([]);
+    toast.success("Friend request sent");
+  }
+
+  async function acceptRequest(memberId: string, name: string) {
+    setAddingId(memberId);
+    const response = await fetch("/api/team-chat/friends", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "accept", memberId }),
+    });
+    const body = (await response.json().catch(() => ({}))) as { error?: string; chatId?: string; name?: string };
+    setAddingId(null);
+    if (!response.ok || !body.chatId) {
+      toast.error(body.error || "Could not accept the request");
+      return;
+    }
+    const thread = { id: body.chatId, otherId: memberId, otherName: body.name || name };
+    setChats((prev) => [thread, ...prev.filter((chat) => chat.otherId !== memberId)]);
+    setIncoming((prev) => prev.filter((item) => item.memberId !== memberId));
+    setActiveId(thread.id);
+    toast.success("Friend request accepted");
   }
 
   async function sendMessage(event: React.FormEvent) {
@@ -154,43 +285,90 @@ export function TeamChatDesk({
       return;
     }
     setDraft("");
+    setEmojiOpen(false);
     const row = data as ChatMessage;
     setMessages((prev) => (prev.some((item) => item.id === row.id) ? prev : [...prev, row]));
+  }
+
+  function addEmoji(emoji: string) {
+    const field = inputRef.current;
+    const start = field?.selectionStart ?? draft.length;
+    const end = field?.selectionEnd ?? draft.length;
+    const next = `${draft.slice(0, start)}${emoji}${draft.slice(end)}`.slice(0, 2000);
+    setDraft(next);
+    requestAnimationFrame(() => {
+      field?.focus();
+      const pos = start + emoji.length;
+      field?.setSelectionRange(pos, pos);
+    });
   }
 
   function personRow(person: ChatPerson) {
     const thread = chatFor(person.id);
     const open = thread?.id === activeId;
+    const unread = thread ? counts[thread.id] ?? 0 : 0;
+    if (thread) {
+      return (
+        <li key={`${person.kind}-${person.id}`}>
+          <button
+            type="button"
+            onClick={() => setActiveId(thread.id)}
+            className={cn(
+              "flex w-full items-center justify-between gap-3 rounded-2xl border bg-white p-3 text-left hover:border-[#7b1e3a] hover:bg-[#f6e8ec]",
+              open ? "border-[#7b1e3a]" : "border-neutral-200"
+            )}
+          >
+            <span className={cn("flex min-w-0 items-center gap-2 text-sm font-semibold", open ? "text-[#7b1e3a]" : "text-neutral-900")}>
+              <span className="truncate">{person.name}</span>
+              <CountBadge count={unread} />
+            </span>
+            <span className="shrink-0 text-xs font-medium text-[#7b1e3a]">Open chat</span>
+          </button>
+        </li>
+      );
+    }
     return (
-      <li key={person.id} className="rounded-2xl border border-neutral-200 bg-white p-3">
+      <li key={`${person.kind}-${person.id}`} className="rounded-2xl border border-neutral-200 bg-white p-3">
         <div className="flex items-center justify-between gap-3">
-          {thread ? (
-            <button
-              type="button"
-              onClick={() => setActiveId(thread.id)}
-              className={cn("min-w-0 text-left text-sm font-semibold", open ? "text-[#7b1e3a]" : "text-neutral-900")}
-            >
-              {person.name}
-            </button>
-          ) : (
-            <p className="min-w-0 truncate text-sm font-semibold text-neutral-900">{person.name}</p>
-          )}
-          {thread ? (
-            <span className="shrink-0 text-xs font-medium text-[#7b1e3a]">In chat</span>
-          ) : (
-            <Button
-              type="button"
-              size="sm"
-              disabled={addingId === person.id}
-              onClick={() => addPerson(person)}
-            >
-              {addingId === person.id ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-              Add this to chat
-            </Button>
-          )}
+          <p className="min-w-0 truncate text-sm font-semibold text-neutral-900">{person.name}</p>
+          <Button type="button" size="sm" disabled={addingId === person.id} onClick={() => addPerson(person)}>
+            {addingId === person.id ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+            {person.kind === "friend" ? "Add as friend" : "Add this to chat"}
+          </Button>
         </div>
       </li>
     );
+  }
+
+  async function loadStickers(query: string) {
+    setLoadingStickers(true);
+    const response = await fetch(`/api/team-chat/stickers?q=${encodeURIComponent(query)}`);
+    const body = (await response.json().catch(() => ({ stickers: [] }))) as {
+      stickers?: { id: string; url: string }[];
+      error?: string;
+    };
+    setLoadingStickers(false);
+    setStickers(body.stickers ?? []);
+    setStickerNote(body.error === "missing_key" ? "Add the Stipop API key on the server, then stickers will load." : null);
+  }
+
+  async function sendSticker(url: string) {
+    if (!activeId || sending) return;
+    if (!url.startsWith("https://")) return;
+    setSending(true);
+    const { data, error } = await supabase
+      .from("team_chat_messages")
+      .insert({ chat_id: activeId, sender_id: meId, body: `STICKER|${url}` })
+      .select("id, sender_id, body, created_at")
+      .single();
+    setSending(false);
+    if (error || !data) {
+      toast.error(error?.message || "Could not send that sticker");
+      return;
+    }
+    setStickerOpen(false);
+    const row = data as ChatMessage;
+    setMessages((prev) => (prev.some((item) => item.id === row.id) ? prev : [...prev, row]));
   }
 
   return (
@@ -219,14 +397,99 @@ export function TeamChatDesk({
             <ul className="space-y-2">{personRow(sponsor)}</ul>
           </section>
         ) : null}
+
+        <section className="space-y-2">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-neutral-500">Friends</h2>
+          <input
+            value={friendQuery}
+            onChange={(event) => setFriendQuery(event.target.value)}
+            placeholder="Add a friend by name"
+            className="w-full rounded-xl border border-neutral-200 px-3 py-2 text-sm outline-none focus:border-[#7b1e3a]"
+          />
+          {searching ? <p className="text-xs text-neutral-400">Looking...</p> : null}
+          {friendHits.length > 0 ? (
+            <ul className="space-y-2">
+              {friendHits.map((person) => {
+                const sent = outgoing.some((item) => item.memberId === person.id);
+                return (
+                  <li key={person.id} className="flex items-center justify-between gap-3 rounded-2xl border border-neutral-200 bg-white p-3">
+                    <p className="truncate text-sm font-semibold text-neutral-900">{person.name}</p>
+                    {sent ? (
+                      <span className="shrink-0 text-xs font-semibold text-[#7b1e3a]">Friend request sent</span>
+                    ) : (
+                      <Button type="button" size="sm" disabled={addingId === person.id} onClick={() => sendFriendRequest(person)}>
+                        {addingId === person.id ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                        Send request
+                      </Button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          ) : null}
+          {outgoing.length > 0 ? (
+            <ul className="space-y-2">
+              {outgoing.map((item) => (
+                <li key={item.id} className="flex items-center justify-between gap-3 rounded-2xl border border-dashed border-[#7b1e3a]/30 bg-white p-3">
+                  <p className="truncate text-sm font-semibold text-neutral-900">{item.name}</p>
+                  <span className="shrink-0 text-xs font-semibold text-[#7b1e3a]">Friend request sent</span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {friends.length === 0 ? (
+            <p className="rounded-2xl border border-dashed border-neutral-200 px-4 py-4 text-sm text-neutral-500">
+              Someone outside your direct team can be added here, then they stay in this list.
+            </p>
+          ) : (
+            <ul className="space-y-2">
+              {friends.map((chat) =>
+                personRow({ id: chat.otherId, name: chat.otherName, kind: "friend" })
+              )}
+            </ul>
+          )}
+        </section>
       </aside>
 
-      <section
-        className={cn(
-          "min-h-[70vh] flex-col overflow-hidden rounded-3xl border border-neutral-200 bg-white",
-          active ? "flex" : "hidden lg:flex"
-        )}
-      >
+      <section className="flex min-h-[70vh] flex-col overflow-hidden rounded-3xl border border-neutral-200 bg-white">
+        <div className="border-b border-neutral-100 px-3 py-3">
+          <p className="px-1 text-[11px] font-bold uppercase tracking-wider text-[#7b1e3a]">Your team</p>
+          <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
+            {[...team, ...(sponsor ? [sponsor] : [])]
+              .sort((a, b) => Number(online.has(b.id)) - Number(online.has(a.id)) || a.name.localeCompare(b.name))
+              .map((person) => {
+                const thread = chatFor(person.id);
+                const open = thread?.id === activeId;
+                const isOnline = online.has(person.id);
+                return (
+                  <button
+                    key={person.id}
+                    type="button"
+                    onClick={() => (thread ? setActiveId(thread.id) : addPerson(person))}
+                    className={cn(
+                      "flex shrink-0 items-center gap-2 rounded-full border px-3 py-2 text-sm font-semibold",
+                      open ? "border-[#7b1e3a] bg-[#7b1e3a] text-white" : "border-neutral-200 bg-white text-neutral-900 hover:border-[#7b1e3a]"
+                    )}
+                  >
+                    {isOnline ? <OnlineDot /> : <span className="inline-block h-3 w-3 rounded-full bg-neutral-300" />}
+                    {person.name}
+                  </button>
+                );
+              })}
+          </div>
+          {incoming.length > 0 ? (
+            <ul className="mt-3 space-y-2">
+              {incoming.map((item) => (
+                <li key={item.id} className="flex items-center justify-between gap-3 rounded-2xl bg-[#f6e8ec] px-3 py-2">
+                  <p className="text-sm font-semibold text-[#5c1228]">{item.name} sent a friend request</p>
+                  <Button type="button" size="sm" disabled={addingId === item.memberId} onClick={() => acceptRequest(item.memberId, item.name)}>
+                    Accept
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
         {active ? (
           <>
             <div className="flex items-center gap-3 border-b border-neutral-100 px-4 py-3">
@@ -258,7 +521,12 @@ export function TeamChatDesk({
                           mine ? "bg-[#7b1e3a] text-white" : "border border-neutral-200 bg-white text-neutral-800"
                         )}
                       >
-                        <p className="whitespace-pre-wrap break-words">{message.body}</p>
+                        {message.body.startsWith("STICKER|https://") ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={message.body.slice("STICKER|".length)} alt="Sticker" className="h-28 w-28 object-contain" />
+                        ) : (
+                          <p className="whitespace-pre-wrap break-words">{message.body}</p>
+                        )}
                         <RelativeTime
                           iso={message.created_at}
                           className={cn("mt-1 block text-[11px]", mine ? "text-rose-100" : "text-neutral-400")}
@@ -269,18 +537,92 @@ export function TeamChatDesk({
                 })
               )}
             </div>
-            <form onSubmit={sendMessage} className="flex gap-2 border-t border-neutral-100 p-3">
-              <input
-                value={draft}
-                onChange={(event) => setDraft(event.target.value)}
-                maxLength={2000}
-                placeholder={`Message ${active.otherName}`}
-                className="min-w-0 flex-1 rounded-xl border border-neutral-200 px-3 py-2 text-sm outline-none focus:border-[#7b1e3a]"
-              />
-              <Button type="submit" disabled={sending || !draft.trim()}>
-                {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                Send
-              </Button>
+            <form onSubmit={sendMessage} className="border-t border-neutral-100 p-3">
+              {stickerOpen ? (
+                <div className="mb-2 rounded-2xl bg-[#f6e8ec] p-2">
+                  <div className="flex gap-2">
+                    <input
+                      value={stickerQuery}
+                      onChange={(event) => setStickerQuery(event.target.value)}
+                      placeholder="Search stickers"
+                      className="min-w-0 flex-1 rounded-xl border border-neutral-200 px-3 py-2 text-sm outline-none"
+                    />
+                    <Button type="button" size="sm" onClick={() => loadStickers(stickerQuery.trim() || "happy")}>
+                      Search
+                    </Button>
+                  </div>
+                  {stickerNote ? <p className="mt-2 text-xs text-[#5c1228]">{stickerNote}</p> : null}
+                  {loadingStickers ? <p className="mt-2 text-xs text-neutral-500">Loading stickers...</p> : null}
+                  <div className="mt-2 grid max-h-48 grid-cols-6 gap-1 overflow-y-auto">
+                    {stickers.map((sticker) => (
+                      <button
+                        key={sticker.id}
+                        type="button"
+                        onClick={() => sendSticker(sticker.url)}
+                        className="rounded-lg bg-white p-1 hover:ring-2 hover:ring-[#7b1e3a]"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={sticker.url} alt="" className="h-12 w-full object-contain" />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+              {emojiOpen ? (
+                <div className="mb-2 grid grid-cols-8 gap-1 rounded-2xl bg-[#f6e8ec] p-2">
+                  {EMOJIS.map((emoji) => (
+                    <button
+                      key={emoji}
+                      type="button"
+                      onClick={() => addEmoji(emoji)}
+                      className="rounded-lg py-1 text-xl hover:bg-white"
+                      aria-label={`Add ${emoji}`}
+                    >
+                      {emoji}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEmojiOpen(false);
+                    setStickerOpen((open) => {
+                      const next = !open;
+                      if (next && stickers.length === 0) void loadStickers(stickerQuery.trim() || "happy");
+                      return next;
+                    });
+                  }}
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-neutral-200 text-[#7b1e3a]"
+                  aria-label="Stickers"
+                >
+                  <Sticker className="h-5 w-5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStickerOpen(false);
+                    setEmojiOpen((open) => !open);
+                  }}
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-neutral-200 text-[#7b1e3a]"
+                  aria-label="Emoji"
+                >
+                  <Smile className="h-5 w-5" />
+                </button>
+                <input
+                  ref={inputRef}
+                  value={draft}
+                  onChange={(event) => setDraft(event.target.value)}
+                  maxLength={2000}
+                  placeholder={`Message ${active.otherName}`}
+                  className="min-w-0 flex-1 rounded-xl border border-neutral-200 px-3 py-2 text-sm outline-none focus:border-[#7b1e3a]"
+                />
+                <Button type="submit" disabled={sending || !draft.trim()}>
+                  {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                  Send
+                </Button>
+              </div>
             </form>
           </>
         ) : (
@@ -288,7 +630,7 @@ export function TeamChatDesk({
             <MessageCircle className="mb-3 h-8 w-8 text-[#7b1e3a]" />
             <h2 className="text-lg font-semibold text-neutral-900">No chat open</h2>
             <p className="mt-2 max-w-sm text-sm text-neutral-500">
-              Add a team member, then click their name. The space where the two of you chat opens here.
+              Add a team member or a friend, then click their name. The number on a name is how many new messages they sent.
             </p>
           </div>
         )}

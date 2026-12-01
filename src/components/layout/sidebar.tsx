@@ -43,6 +43,7 @@ import {
   Phone,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useChatUnread } from "@/components/chat/chat-unread";
 import { Button } from "@/components/ui/button";
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -248,6 +249,7 @@ export function Sidebar({
   const pathname = usePathname();
   const router = useRouter();
   const supabase = createClient();
+  const { total: chatUnread } = useChatUnread(teamMemberId);
 
   const permissionsKey = permissions.join("\0");
 
@@ -328,7 +330,14 @@ export function Sidebar({
         )}
         title={collapsed && !mobile ? item.label : undefined}
       >
-        <Icon className={cn("h-5 w-5 shrink-0", isActive ? "text-white" : "text-[#7b1e3a]")} />
+        <span className="relative shrink-0">
+          <Icon className={cn("h-5 w-5", isActive ? "text-white" : "text-[#7b1e3a]")} />
+          {item.href === "/team-chat" && chatUnread > 0 ? (
+            <span className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-orange px-1 text-[10px] font-bold text-white">
+              {chatUnread > 99 ? "99+" : chatUnread}
+            </span>
+          ) : null}
+        </span>
         {(!collapsed || mobile) && <span>{item.label}</span>}
       </Link>
     );

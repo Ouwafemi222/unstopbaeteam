@@ -59,17 +59,17 @@ create policy team_chats_insert
   for insert
   to authenticated
   with check (
-    created_by in (
+    team_chats.created_by in (
       select id from public.team_members
       where user_id = auth.uid() and access_removed_at is null
     )
-    and (member_a = created_by or member_b = created_by)
+    and (team_chats.member_a = team_chats.created_by or team_chats.member_b = team_chats.created_by)
     and exists (
       select 1
       from public.team_members me
       join public.team_members other
         on other.id = case when team_chats.member_a = me.id then team_chats.member_b else team_chats.member_a end
-      where me.id = created_by
+      where me.id = team_chats.created_by
         and other.access_removed_at is null
         and (other.sponsor_id = me.id or me.sponsor_id = other.id)
     )
