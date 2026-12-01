@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { RelativeTime } from "@/components/shared/relative-time";
 import { useChatUnread } from "@/components/chat/chat-unread";
 import { acceptFriendRequest, rememberOutgoing, useFriendRequests } from "@/components/chat/friend-requests";
-import { OnlineDot, useOnlineMembers } from "@/components/chat/team-presence";
+import { OnlineDot, rememberSeen, useLastSeen, useOnlineMembers } from "@/components/chat/team-presence";
 import { cn } from "@/lib/utils";
 
 const EMOJIS = [
@@ -70,6 +70,7 @@ export function TeamChatDesk({
   const { counts } = useChatUnread(meId);
   const { incoming, outgoing } = useFriendRequests(true);
   const online = useOnlineMembers();
+  const lastSeen = useLastSeen();
   const [chats, setChats] = useState<ChatThread[]>(initialChats);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -191,6 +192,26 @@ export function TeamChatDesk({
     if (!openChatId) return;
     if (chats.some((chat) => chat.id === openChatId)) setActiveId(openChatId);
   }, [openChatId, chats]);
+
+  useEffect(() => {
+    const otherId = active?.otherId;
+    if (!otherId) return;
+    const memberId = otherId;
+    let cancelled = false;
+    async function loadSeen() {
+      const response = await fetch(`/api/team-chat/seen?memberId=${memberId}`, { cache: "no-store" });
+      const body = (await response.json().catch(() => ({}))) as { at?: string | null };
+      if (!cancelled && body.at) rememberSeen(memberId, body.at);
+    }
+    void loadSeen();
+    const timer = setInterval(() => {
+      void loadSeen();
+    }, 30_000);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [active?.otherId]);
 
   function chatFor(personId: string) {
     return chats.find((chat) => chat.otherId === personId) ?? null;
@@ -336,16 +357,26 @@ export function TeamChatDesk({
     };
     setLoadingStickers(false);
     setStickers(body.stickers ?? []);
-    setStickerNote(body.error === "missing_key" ? "Add the Stipop API key on the server, then stickers will load." : null);
+    setStickerNote(
+      body.error === "missing_key"
+        ? "Add STIPOP_API_KEY on Vercel, then redeploy. The key comes from the Stipop dashboard after you create an application."
+        : body.error === "bad_key"
+          ? "Stipop rejected that API key. Copy the key from your Stipop application and update Vercel."
+          : body.error
+            ? "Stickers could not load. Search again in a moment."
+            : (body.stickers ?? []).length === 0
+              ? "No stickers for that word."
+              : null
+    );
   }
 
-  async function sendSticker(url: string) {
+  async function sendSticker(sticker: { id: string; url: string }) {
     if (!activeId || sending) return;
-    if (!url.startsWith("https://")) return;
+    if (!sticker.url.startsWith("https://")) return;
     setSending(true);
     const { data, error } = await supabase
       .from("team_chat_messages")
-      .insert({ chat_id: activeId, sender_id: meId, body: `STICKER|${url}` })
+      .insert({ chat_id: activeId, sender_id: meId, body: `STICKER|${sticker.url}` })
       .select("id, sender_id, body, created_at")
       .single();
     setSending(false);
@@ -353,6 +384,11 @@ export function TeamChatDesk({
       toast.error(error?.message || "Could not send that sticker");
       return;
     }
+    void fetch("/api/team-chat/stickers", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ stickerId: sticker.id, q: stickerQuery.trim() }),
+    });
     setStickerOpen(false);
     const row = data as ChatMessage;
     setMessages((prev) => (prev.some((item) => item.id === row.id) ? prev : [...prev, row]));
@@ -497,7 +533,18 @@ export function TeamChatDesk({
               </button>
               <div>
                 <p className="font-semibold text-neutral-900">{active.otherName}</p>
-                <p className="text-xs text-neutral-500">This chat is only for the two of you</p>
+                {online.has(active.otherId) ? (
+                  <p className="mt-0.5 flex items-center gap-1.5 text-xs font-medium text-[#15803d]">
+                    <span className="inline-block h-2 w-2 rounded-full bg-[#16a34a]" />
+                    Online
+                  </p>
+                ) : lastSeen[active.otherId] ? (
+                  <p className="mt-0.5 text-xs text-neutral-500">
+                    Last seen <RelativeTime iso={lastSeen[active.otherId]} />
+                  </p>
+                ) : (
+                  <p className="mt-0.5 text-xs text-neutral-400">Offline</p>
+                )}
               </div>
             </div>
             <div ref={scroller} className="flex-1 space-y-3 overflow-y-auto bg-[#faf8f9] px-4 py-4">
@@ -539,6 +586,12 @@ export function TeamChatDesk({
                     <input
                       value={stickerQuery}
                       onChange={(event) => setStickerQuery(event.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter") {
+                          event.preventDefault();
+                          void loadStickers(stickerQuery.trim() || "happy");
+                        }
+                      }}
                       placeholder="Search stickers"
                       className="min-w-0 flex-1 rounded-xl border border-neutral-200 px-3 py-2 text-sm outline-none"
                     />
@@ -553,7 +606,7 @@ export function TeamChatDesk({
                       <button
                         key={sticker.id}
                         type="button"
-                        onClick={() => sendSticker(sticker.url)}
+                        onClick={() => sendSticker(sticker)}
                         className="rounded-lg bg-white p-1 hover:ring-2 hover:ring-[#7b1e3a]"
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
