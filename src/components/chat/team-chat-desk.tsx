@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ImageIcon, ImagePlus, Loader2, MessageCircle, Smile, Sticker } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
@@ -42,31 +42,34 @@ function orderedPair(left: string, right: string) {
     : { member_a: right, member_b: left };
 }
 
-function chatWallpaperStyle(
-  meId: string,
-  otherId: string,
-  mine: string | null,
-  theirs: string | null
-): CSSProperties | undefined {
-  const wash = "linear-gradient(rgba(255,255,255,0.42), rgba(255,255,255,0.42))";
+function ChatBackdrop({
+  meId,
+  otherId,
+  mine,
+  theirs,
+}: {
+  meId: string;
+  otherId: string;
+  mine: string | null;
+  theirs: string | null;
+}) {
   const left = meId < otherId ? mine : theirs;
   const right = meId < otherId ? theirs : mine;
-  if (left && right) {
-    return {
-      backgroundImage: `${wash}, url("${left}"), url("${right}")`,
-      backgroundSize: "100% 100%, 50% 100%, 50% 100%",
-      backgroundPosition: "center, left center, right center",
-      backgroundRepeat: "no-repeat",
-    };
-  }
-  const single = left || right;
-  if (!single) return undefined;
-  return {
-    backgroundImage: `${wash}, url("${single}")`,
-    backgroundSize: "100% 100%, cover",
-    backgroundPosition: "center, center",
-    backgroundRepeat: "no-repeat",
-  };
+  if (!left && !right) return null;
+  const single = left && right ? null : left || right;
+  return (
+    <div className="pointer-events-none absolute inset-0" aria-hidden>
+      {single ? (
+        <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url("${single}")` }} />
+      ) : (
+        <div className="absolute inset-0 flex">
+          <div className="h-full w-1/2 bg-cover bg-center" style={{ backgroundImage: `url("${left}")` }} />
+          <div className="h-full w-1/2 bg-cover bg-center" style={{ backgroundImage: `url("${right}")` }} />
+        </div>
+      )}
+      <div className="absolute inset-0 bg-white/40" />
+    </div>
+  );
 }
 
 type WallpaperShot = { path: string; url: string } | null;
@@ -620,8 +623,8 @@ export function TeamChatDesk({
           </ul>
         </div>
       ) : null}
-    <div className="grid min-h-[70vh] gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
-      <aside className={cn("space-y-5", active ? "hidden lg:block" : "block")}>
+    <div className="grid h-[calc(100dvh-13rem)] min-h-[28rem] gap-4 overflow-hidden lg:grid-cols-[320px_minmax(0,1fr)]">
+      <aside className={cn("min-h-0 space-y-5 overflow-y-auto", active ? "hidden lg:block" : "block")}>
         {setupError ? (
           <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
             Team chat is not ready in the database yet. Run the team chat SQL once, then refresh.
@@ -699,10 +702,10 @@ export function TeamChatDesk({
         </section>
       </aside>
 
-      <section className="flex min-h-[70vh] flex-col overflow-hidden rounded-3xl border border-neutral-200 bg-white">
-        <div className="border-b border-neutral-100 px-3 py-3">
+      <section className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-3xl border border-neutral-200 bg-white">
+        <div className="min-w-0 border-b border-neutral-100 px-3 py-3">
           <p className="px-1 text-[11px] font-bold uppercase tracking-wider text-[#7b1e3a]">Your team</p>
-          <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
+          <div className="mt-2 flex min-w-0 gap-2 overflow-x-auto pb-1">
             {[...team, ...(sponsor ? [sponsor] : [])]
               .sort(
                 (a, b) =>
@@ -786,10 +789,16 @@ export function TeamChatDesk({
                 ) : null}
               </div>
             </div>
+            <div className="relative min-h-0 flex-1 overflow-hidden bg-[#faf8f9]">
+              <ChatBackdrop
+                meId={meId}
+                otherId={active.otherId}
+                mine={myWallpaper?.url ?? null}
+                theirs={theirWallpaper?.url ?? null}
+              />
             <div
               ref={scroller}
-              className="flex-1 space-y-3 overflow-y-auto bg-[#faf8f9] bg-no-repeat px-4 py-4"
-              style={chatWallpaperStyle(meId, active.otherId, myWallpaper?.url ?? null, theirWallpaper?.url ?? null)}
+              className="absolute inset-0 space-y-3 overflow-x-hidden overflow-y-auto px-4 py-4"
             >
               {messages.length === 0 ? (
                 <p className="py-10 text-center text-sm text-neutral-500">
@@ -799,10 +808,10 @@ export function TeamChatDesk({
                 messages.map((message) => {
                   const mine = message.sender_id === meId;
                   return (
-                    <div key={message.id} className={cn("flex", mine ? "justify-end" : "justify-start")}>
+                    <div key={message.id} className={cn("flex min-w-0", mine ? "justify-end" : "justify-start")}>
                       <div
                         className={cn(
-                          "max-w-[80%] rounded-2xl px-3 py-2 text-sm",
+                          "max-w-[80%] min-w-0 overflow-hidden rounded-2xl px-3 py-2 text-sm",
                           mine ? "bg-[#7b1e3a] text-white" : "border border-neutral-200 bg-white text-neutral-800"
                         )}
                       >
@@ -823,6 +832,7 @@ export function TeamChatDesk({
                   );
                 })
               )}
+            </div>
             </div>
             <form onSubmit={sendMessage} onPaste={pastePicture} className="border-t border-neutral-100 p-3">
               {stickerOpen ? (
