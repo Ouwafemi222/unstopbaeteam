@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Loader2, MessageCircle, Smile, Sticker } from "lucide-react";
+import { ImagePlus, Loader2, MessageCircle, Smile, Sticker } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -86,8 +86,14 @@ export function TeamChatDesk({
   const [friendQuery, setFriendQuery] = useState("");
   const [friendHits, setFriendHits] = useState<ChatPerson[]>([]);
   const [searching, setSearching] = useState(false);
+  const [wallpaper, setWallpaper] = useState<string | null>(null);
+  const [wallpaperBusy, setWallpaperBusy] = useState(false);
+  const [otherTyping, setOtherTyping] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const wallpaperInput = useRef<HTMLInputElement>(null);
+  const typingChannel = useRef<ReturnType<typeof supabase.channel> | null>(null);
+  const lastTypingSent = useRef(0);
 
   const active = chats.find((chat) => chat.id === activeId) ?? null;
   const directKey = [sponsor?.id ?? "", ...team.map((person) => person.id)].filter(Boolean).sort().join(",");
@@ -212,6 +218,86 @@ export function TeamChatDesk({
       clearInterval(timer);
     };
   }, [active?.otherId]);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/team-chat/wallpaper", { cache: "no-store" })
+      .then((response) => response.json())
+      .then((body: { url?: string | null }) => {
+        if (!cancelled && body.url) setWallpaper(body.url);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!activeId) {
+      setOtherTyping(false);
+      return;
+    }
+    const topic = `team-chat-typing-${activeId}`;
+    const stuck = supabase.getChannels().find((item) => item.topic === `realtime:${topic}`);
+    if (stuck) void supabase.removeChannel(stuck);
+    const channel = supabase.channel(topic, { config: { broadcast: { self: false } } });
+    typingChannel.current = channel;
+    let hide: ReturnType<typeof setTimeout> | undefined;
+    try {
+      channel.on("broadcast", { event: "typing" }, ({ payload }) => {
+        const who = typeof payload?.memberId === "string" ? payload.memberId : "";
+        if (!who || who === meId) return;
+        setOtherTyping(true);
+        if (hide) clearTimeout(hide);
+        hide = setTimeout(() => setOtherTyping(false), 2500);
+      });
+      channel.subscribe();
+    } catch (error) {
+      console.error(error);
+    }
+    return () => {
+      typingChannel.current = null;
+      if (hide) clearTimeout(hide);
+      setOtherTyping(false);
+      void supabase.removeChannel(channel);
+    };
+  }, [activeId, meId, supabase]);
+
+  function notifyTyping(value: string) {
+    if (!activeId || !value.trim()) return;
+    const now = Date.now();
+    if (now - lastTypingSent.current < 800) return;
+    lastTypingSent.current = now;
+    const channel = typingChannel.current;
+    if (!channel) return;
+    void channel.send({ type: "broadcast", event: "typing", payload: { memberId: meId } });
+  }
+
+  async function chooseWallpaper(file: File | null) {
+    if (!file) return;
+    setWallpaperBusy(true);
+    const form = new FormData();
+    form.set("file", file);
+    const response = await fetch("/api/team-chat/wallpaper", { method: "POST", body: form });
+    const body = (await response.json().catch(() => ({}))) as { url?: string | null; error?: string };
+    setWallpaperBusy(false);
+    if (!response.ok || !body.url) {
+      toast.error(body.error || "Could not set that wallpaper");
+      return;
+    }
+    setWallpaper(body.url);
+  }
+
+  async function clearWallpaper() {
+    setWallpaperBusy(true);
+    const response = await fetch("/api/team-chat/wallpaper", { method: "DELETE" });
+    setWallpaperBusy(false);
+    if (!response.ok) {
+      toast.error("Could not remove the wallpaper");
+      return;
+    }
+    setWallpaper(null);
+  }
 
   function chatFor(personId: string) {
     return chats.find((chat) => chat.otherId === personId) ?? null;
@@ -531,9 +617,11 @@ export function TeamChatDesk({
               >
                 Back
               </button>
-              <div>
+              <div className="min-w-0">
                 <p className="font-semibold text-neutral-900">{active.otherName}</p>
-                {online.has(active.otherId) ? (
+                {otherTyping ? (
+                  <p className="mt-0.5 text-xs font-medium text-[#7b1e3a]">typing...</p>
+                ) : online.has(active.otherId) ? (
                   <p className="mt-0.5 flex items-center gap-1.5 text-xs font-medium text-[#15803d]">
                     <span className="inline-block h-2 w-2 rounded-full bg-[#16a34a]" />
                     Online
@@ -546,8 +634,43 @@ export function TeamChatDesk({
                   <p className="mt-0.5 text-xs text-neutral-400">Offline</p>
                 )}
               </div>
+              <div className="ml-auto flex items-center gap-2">
+                <input
+                  ref={wallpaperInput}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  className="hidden"
+                  onChange={(event) => {
+                    const file = event.target.files?.[0] ?? null;
+                    event.target.value = "";
+                    void chooseWallpaper(file);
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => wallpaperInput.current?.click()}
+                  disabled={wallpaperBusy}
+                  className="flex h-9 items-center gap-1.5 rounded-xl border border-neutral-200 px-2.5 text-xs font-semibold text-[#7b1e3a]"
+                  aria-label="Upload wallpaper"
+                >
+                  {wallpaperBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}
+                  Wallpaper
+                </button>
+                {wallpaper ? (
+                  <button type="button" onClick={() => void clearWallpaper()} className="text-xs font-semibold text-neutral-500">
+                    Remove
+                  </button>
+                ) : null}
+              </div>
             </div>
-            <div ref={scroller} className="flex-1 space-y-3 overflow-y-auto bg-[#faf8f9] px-4 py-4">
+            <div
+              ref={scroller}
+              className={cn(
+                "flex-1 space-y-3 overflow-y-auto bg-[#faf8f9] bg-cover bg-center px-4 py-4",
+                wallpaper && "bg-white/40"
+              )}
+              style={wallpaper ? { backgroundImage: `linear-gradient(rgba(255,255,255,0.45), rgba(255,255,255,0.45)), url(${wallpaper})` } : undefined}
+            >
               {messages.length === 0 ? (
                 <p className="py-10 text-center text-sm text-neutral-500">
                   This space is open. Send the first message to {active.otherName}.
@@ -661,7 +784,10 @@ export function TeamChatDesk({
                 <input
                   ref={inputRef}
                   value={draft}
-                  onChange={(event) => setDraft(event.target.value)}
+                  onChange={(event) => {
+                    setDraft(event.target.value);
+                    notifyTyping(event.target.value);
+                  }}
                   maxLength={2000}
                   placeholder={`Message ${active.otherName}`}
                   className="min-w-0 flex-1 rounded-xl border border-neutral-200 px-3 py-2 text-sm outline-none focus:border-[#7b1e3a]"
