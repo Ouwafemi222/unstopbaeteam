@@ -16,6 +16,7 @@ import {
   type PickPlace,
 } from "@/lib/incentives/catalog";
 import { EvidencePreview } from "@/components/shared/evidence-preview";
+import { StarScore } from "@/components/incentives/star-score";
 import {
   fetchAll,
   loadMonthPack,
@@ -727,10 +728,13 @@ export function IncentiveBoard({ readOnly = false }: { readOnly?: boolean }) {
                           url={review.url}
                           alt={`${name} 5-star evidence`}
                         />
-                        <p className="px-3 py-2 text-sm text-neutral-700">
-                          <span className="font-medium text-neutral-900">{name}</span>
-                          {review.buyer_name ? ` · ${review.buyer_name}` : ""} · {review.received_date}
-                        </p>
+                        <div className="space-y-2 px-3 py-2">
+                          <StarScore value={review.star_rating} size="sm" />
+                          <p className="text-sm text-neutral-700">
+                            <span className="font-medium text-neutral-900">{name}</span>
+                            {review.buyer_name ? ` · ${review.buyer_name}` : ""} · {review.received_date}
+                          </p>
+                        </div>
                       </li>
                     );
                   })}

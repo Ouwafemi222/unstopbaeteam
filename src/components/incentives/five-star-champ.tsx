@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Star, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { isFiveStarLiveEvent } from "@/lib/live/five-star-event";
+import { formatStarRating, ratingFromSummary, starFillPercent } from "@/lib/incentives/star-rating";
 import { memberIdIsRemoved } from "@/lib/members/visibility";
 import type { TeamLiveEvent } from "@/types/database";
 
@@ -11,7 +12,13 @@ const STAR_STEP_MS = 200;
 const NAME_HOLD_MS = 3200;
 const CATCH_UP_MS = 15_000;
 
-type Champ = { id: string; name: string };
+type Champ = { id: string; name: string; rating?: number };
+
+function champSteps(rating: number) {
+  const whole = Math.min(5, Math.max(1, Math.floor(rating)));
+  const point = Math.round((rating - whole) * 10) / 10;
+  return point > 0 && whole < 5 ? whole + 1 : whole;
+}
 
 export function FiveStarChamp() {
   const supabase = createClient();
@@ -59,10 +66,11 @@ export function FiveStarChamp() {
 
   useEffect(() => {
     if (!current) return;
-    const timers = [1, 2, 3, 4, 5].map((step) =>
-      setTimeout(() => setLit(step), (step - 1) * STAR_STEP_MS)
+    const steps = champSteps(current.rating ?? 5);
+    const timers = Array.from({ length: steps }, (_, index) =>
+      setTimeout(() => setLit(index + 1), index * STAR_STEP_MS)
     );
-    const revealAt = 4 * STAR_STEP_MS + 180;
+    const revealAt = Math.max(0, steps - 1) * STAR_STEP_MS + 180;
     timers.push(setTimeout(() => setShowName(true), revealAt));
     timers.push(setTimeout(finish, revealAt + NAME_HOLD_MS));
     const prev = document.body.style.overflow;
@@ -77,7 +85,10 @@ export function FiveStarChamp() {
     function onLocal(event: Event) {
       const detail = (event as CustomEvent<Champ>).detail;
       if (!detail?.name) return;
-      enqueue({ id: detail.id || `local-${Date.now()}`, name: detail.name }, "local");
+      enqueue(
+        { id: detail.id || `local-${Date.now()}`, name: detail.name, rating: detail.rating },
+        "local"
+      );
     }
     window.addEventListener("five-star-champ", onLocal);
 
@@ -96,7 +107,10 @@ export function FiveStarChamp() {
         const age = now - new Date(row.created_at).getTime();
         if (age > CATCH_UP_MS) continue;
         if (await memberIdIsRemoved(supabase, row.team_member_id)) continue;
-        enqueue({ id: row.id, name: row.actor_name }, "live");
+        enqueue(
+          { id: row.id, name: row.actor_name, rating: ratingFromSummary(row.summary) ?? 5 },
+          "live"
+        );
       }
     }
 
@@ -112,7 +126,10 @@ export function FiveStarChamp() {
           if (!row?.id || !isFiveStarLiveEvent(row)) return;
           void memberIdIsRemoved(supabase, row.team_member_id).then((removed) => {
             if (removed) return;
-            enqueue({ id: row.id, name: row.actor_name }, "live");
+            enqueue(
+              { id: row.id, name: row.actor_name, rating: ratingFromSummary(row.summary) ?? 5 },
+              "live"
+            );
           });
         }
       )
@@ -127,7 +144,16 @@ export function FiveStarChamp() {
 
   if (!current) return null;
 
-  const countLabel = lit === 1 ? "1 star" : `${Math.max(lit, 1)} stars`;
+  const rating = current.rating ?? 5;
+  const steps = champSteps(rating);
+  const whole = Math.floor(rating);
+  const shown = showName || lit > whole ? rating : lit;
+  const countLabel =
+    lit >= steps && rating < 5 && rating !== whole
+      ? `${formatStarRating(rating)} stars`
+      : lit <= 1
+        ? "1 star"
+        : `${Math.min(lit, 5)} stars`;
 
   return (
     <div className="fixed inset-0 z-[85] flex items-center justify-center p-4">
@@ -144,13 +170,20 @@ export function FiveStarChamp() {
         <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-rose-100">Pop champ</p>
         <div className="mt-5 flex items-center justify-center gap-2 sm:gap-3" aria-hidden>
           {[1, 2, 3, 4, 5].map((step) => {
-            const on = lit >= step;
+            const fill = starFillPercent(shown, step);
             return (
-              <Star
-                key={step}
-                className={`h-9 w-9 sm:h-11 sm:w-11 ${on ? "star-champ-pop fill-amber-300 text-amber-200" : "text-white/25"}`}
-                strokeWidth={1.6}
-              />
+              <span key={step} className="relative h-9 w-9 sm:h-11 sm:w-11" aria-hidden>
+                <Star className="h-9 w-9 text-white/25 sm:h-11 sm:w-11" strokeWidth={1.6} />
+                <span
+                  className="absolute inset-y-0 left-0 overflow-hidden transition-[width] duration-300"
+                  style={{ width: `${fill}%` }}
+                >
+                  <Star
+                    className="h-9 w-9 fill-amber-300 text-amber-200 star-champ-pop sm:h-11 sm:w-11"
+                    strokeWidth={1.6}
+                  />
+                </span>
+              </span>
             );
           })}
         </div>
@@ -158,7 +191,7 @@ export function FiveStarChamp() {
           {showName ? (
             <div className="order-win-pop">
               <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">{current.name}</h2>
-              <p className="mt-2 text-base text-rose-50/90">received 5 stars</p>
+              <p className="mt-2 text-base text-rose-50/90">received {formatStarRating(rating)} stars</p>
             </div>
           ) : (
             <h2 className="text-4xl font-extrabold tracking-tight text-amber-200">{lit === 0 ? "1 star" : countLabel}</h2>

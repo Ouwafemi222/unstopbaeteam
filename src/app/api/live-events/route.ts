@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { FIVE_STAR_SUMMARY } from "@/lib/live/five-star-event";
 
 type LiveKind = "message" | "account" | "order" | "five_star";
 
@@ -79,7 +78,7 @@ export async function POST(request: Request) {
   if (error && kind === "five_star" && /check|kind|enum/i.test(error.message)) {
     const retry = await admin
       .from("team_live_events")
-      .insert({ kind: "account", ...row, summary: FIVE_STAR_SUMMARY })
+      .insert({ kind: "account", ...row })
       .select("id, created_at")
       .single();
     data = retry.data;

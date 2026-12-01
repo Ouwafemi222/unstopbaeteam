@@ -12,6 +12,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { DateInput } from "@/components/shared/date-input";
 import { uploadMemberImage } from "@/lib/storage/member-uploads";
 import { publishLiveEvent } from "@/lib/live/publish-live-event";
+import { StarScore } from "@/components/incentives/star-score";
+import { encodeStarNote, formatStarRating, starSummary } from "@/lib/incentives/star-rating";
 
 const MAX_BYTES = 5 * 1024 * 1024;
 
@@ -25,6 +27,7 @@ export function FiveStarForm({
   returnTo: string;
 }) {
   const [loading, setLoading] = useState(false);
+  const [rating, setRating] = useState<number | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -51,8 +54,12 @@ export function FiveStarForm({
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (rating == null) {
+      toast.error("Check the stars the buyer left.");
+      return;
+    }
     if (!file) {
-      toast.error("Add a screenshot of the 5-star review.");
+      toast.error("Add a screenshot of the review.");
       return;
     }
     if (!file.type.startsWith("image/")) {
@@ -81,15 +88,23 @@ export function FiveStarForm({
       return;
     }
 
-    const { error } = await supabase.from("five_star_reviews").insert({
+    const userNote = ((form.get("note") as string) || "").trim();
+    const payload = {
       team_member_id: teamMemberId,
       received_date: form.get("received_date") as string,
       buyer_name: ((form.get("buyer_name") as string) || "").trim() || null,
       gig_name: ((form.get("gig_name") as string) || "").trim() || null,
-      note: ((form.get("note") as string) || "").trim() || null,
+      note: encodeStarNote(rating, userNote),
       screenshot_path: path,
       recorded_by: user?.id ?? null,
-    });
+      star_rating: rating,
+    };
+    let { error } = await supabase.from("five_star_reviews").insert(payload);
+    if (error && /star_rating/i.test(error.message)) {
+      const { star_rating: _rating, ...basic } = payload;
+      const retry = await supabase.from("five_star_reviews").insert(basic);
+      error = retry.error;
+    }
 
     if (error) {
       toast.error(error.message);
@@ -101,13 +116,13 @@ export function FiveStarForm({
     publishLiveEvent({
       kind: "five_star",
       actorName: name,
-      summary: "received 5 stars",
-      href: "/incentives",
+      summary: starSummary(rating),
+      href: "/stars",
       teamMemberId,
     });
     window.dispatchEvent(
       new CustomEvent("five-star-champ", {
-        detail: { id: `local-${Date.now()}`, name },
+        detail: { id: `local-${Date.now()}`, name, rating },
       })
     );
     toast.success("5-star evidence saved");
@@ -117,6 +132,21 @@ export function FiveStarForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5 rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6">
+      <div className="space-y-2 rounded-2xl border-2 border-dashed border-[#7b1e3a] bg-[#f6e8ec] p-4">
+        <div className="flex items-center gap-2">
+          <p className="text-sm font-bold text-[#5c1228]">Stars the buyer left</p>
+          <span className="rounded-full bg-[#7b1e3a] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
+            Required
+          </span>
+        </div>
+        <p className="text-sm text-neutral-600">
+          The five stars start empty. Check 5, 4, 3, 2, or 1. After that, the bar slides for the point, such as 4.7.
+        </p>
+        <StarScore value={rating} onChange={setRating} />
+        {rating != null ? (
+          <p className="text-sm font-semibold text-[#7b1e3a]">Recording {formatStarRating(rating)}</p>
+        ) : null}
+      </div>
       <DateInput
         id="star-received-date"
         name="received_date"
@@ -178,7 +208,7 @@ export function FiveStarForm({
       </div>
       <Button type="submit" disabled={loading}>
         {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-        Save 5-star evidence
+        Save the star review
       </Button>
     </form>
   );

@@ -232,6 +232,7 @@ export interface FiveStarReview {
   gig_name: string | null;
   note: string | null;
   screenshot_path: string;
+  star_rating?: number | null;
   recorded_by: string | null;
   created_at: string;
   team_member?: { full_name: string } | null;

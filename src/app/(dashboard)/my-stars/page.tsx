@@ -9,6 +9,8 @@ import { formatDate } from "@/lib/utils";
 import { getMemberImageUrl } from "@/lib/storage/member-uploads";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { EvidencePreview } from "@/components/shared/evidence-preview";
+import { StarScore } from "@/components/incentives/star-score";
+import { displayStarRating, visibleStarNote } from "@/lib/incentives/star-rating";
 import type { FiveStarReview } from "@/types/database";
 
 export default async function MyStarsPage() {
@@ -47,15 +49,15 @@ export default async function MyStarsPage() {
     <div className="max-w-5xl space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-neutral-900">My 5 Stars</h1>
+          <h1 className="text-2xl font-bold text-neutral-900">My star reviews</h1>
           <p className="mt-1 text-neutral-500">
-            Each time a buyer leaves 5 stars, save the screenshot. That is the evidence the incentive uses.
+            Check the stars the buyer left, including a point such as 4.7, and save the screenshot.
           </p>
         </div>
         <Link href="/my-stars/new">
           <Button>
             <Plus className="h-4 w-4" />
-            Record 5 stars
+            Record stars
           </Button>
         </Link>
       </div>
@@ -64,12 +66,12 @@ export default async function MyStarsPage() {
         <Card className="border-2 border-dashed border-[#7b1e3a]/25 bg-[#f6e8ec]/40">
           <CardContent className="flex flex-col items-center px-6 py-16 text-center">
             <Star className="mb-4 h-8 w-8 text-[#7b1e3a]" />
-            <h2 className="text-lg font-semibold text-neutral-900">No 5-star evidence yet</h2>
+            <h2 className="text-lg font-semibold text-neutral-900">No star reviews yet</h2>
             <p className="mt-2 max-w-md text-sm text-neutral-500">
               Open the review on Fiverr, take a screenshot, and save it here.
             </p>
             <Link href="/my-stars/new" className="mt-6">
-              <Button>Record your first 5 stars</Button>
+              <Button>Record your first stars</Button>
             </Link>
           </CardContent>
         </Card>
@@ -84,11 +86,14 @@ export default async function MyStarsPage() {
                   Screenshot saved. The preview will show after the next refresh.
                 </div>
               )}
-              <div className="space-y-1 p-4">
+              <div className="space-y-3 p-4">
+                <StarScore value={displayStarRating(review)} size="sm" />
                 <p className="font-semibold text-neutral-900">{review.buyer_name || "Buyer"}</p>
                 <p className="text-sm text-neutral-500">{formatDate(review.received_date)}</p>
                 {review.gig_name && <p className="text-sm text-neutral-700">{review.gig_name}</p>}
-                {review.note && <p className="text-sm text-neutral-500">{review.note}</p>}
+                {visibleStarNote(review.note) ? (
+                  <p className="text-sm text-neutral-500">{visibleStarNote(review.note)}</p>
+                ) : null}
               </div>
             </li>
           ))}

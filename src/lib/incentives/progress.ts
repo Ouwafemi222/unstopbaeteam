@@ -3,6 +3,7 @@ import { lagosDayEndIso, lagosDayStartIso } from "@/lib/weekly-evaluation/week";
 import { getMemberImageUrl } from "@/lib/storage/member-uploads";
 import { INCENTIVE_SLOTS, placeFromScore, reasonsFromNote, type PickPlace } from "@/lib/incentives/catalog";
 import { applyFiverrFee } from "@/lib/money/earnings";
+import { countsAsFiveStar, displayStarRating } from "@/lib/incentives/star-rating";
 
 export interface ProgressMember {
   id: string;
@@ -16,6 +17,7 @@ export interface StarEvidence {
   received_date: string;
   screenshot_path: string;
   url: string | null;
+  star_rating: number;
 }
 
 export interface ManualPick {
@@ -226,6 +228,46 @@ async function loadOrderRows(
   }
 }
 
+async function loadStarRows(db: SupabaseClient, bounds: { from: string; to: string }) {
+  const run = (columns: string) =>
+    fetchAll<{
+      id: string;
+      team_member_id: string;
+      buyer_name: string | null;
+      received_date: string;
+      screenshot_path: string;
+      star_rating?: number | null;
+      note?: string | null;
+    }>((from, to) => {
+      const query = db
+        .from("five_star_reviews")
+        .select(columns)
+        .gte("received_date", bounds.from)
+        .lte("received_date", bounds.to)
+        .order("received_date", { ascending: false })
+        .range(from, to);
+      return query as unknown as PromiseLike<{
+        data: {
+          id: string;
+          team_member_id: string;
+          buyer_name: string | null;
+          received_date: string;
+          screenshot_path: string;
+          star_rating?: number | null;
+          note?: string | null;
+        }[] | null;
+        error: { message: string } | null;
+      }>;
+    });
+  try {
+    return await run(
+      "id, team_member_id, buyer_name, received_date, screenshot_path, star_rating, note"
+    );
+  } catch {
+    return run("id, team_member_id, buyer_name, received_date, screenshot_path");
+  }
+}
+
 export async function loadMonthPack(db: SupabaseClient, yearMonth: string): Promise<MonthPack> {
   const bounds = monthBounds(yearMonth);
   const rates = await loadRateTable();
@@ -291,15 +333,7 @@ export async function loadMonthPack(db: SupabaseClient, yearMonth: string): Prom
           .range(from, to)
       ),
       loadScoreRows(db, yearMonth),
-      fetchAll<Omit<StarEvidence, "url">>((from, to) =>
-        db
-          .from("five_star_reviews")
-          .select("id, team_member_id, buyer_name, received_date, screenshot_path")
-          .gte("received_date", bounds.from)
-          .lte("received_date", bounds.to)
-          .order("received_date", { ascending: false })
-          .range(from, to)
-      ),
+      loadStarRows(db, bounds),
     ]);
 
   const add = (bucket: Record<string, number>, id: string | null, amount: number) => {
@@ -352,12 +386,19 @@ export async function loadMonthPack(db: SupabaseClient, yearMonth: string): Prom
   for (const row of messages) add(received, row.team_member_id, 1);
   const stars = await Promise.all(
     starPage.map(async (review) => ({
-      ...review,
+      id: review.id,
+      team_member_id: review.team_member_id,
+      buyer_name: review.buyer_name,
+      received_date: review.received_date,
+      screenshot_path: review.screenshot_path,
       url: await getMemberImageUrl(db, review.screenshot_path),
+      star_rating: displayStarRating(review),
     }))
   );
   const starCounts: Record<string, number> = {};
-  for (const row of stars) add(starCounts, row.team_member_id, 1);
+  for (const row of starPage) {
+    if (countsAsFiveStar(row)) add(starCounts, row.team_member_id, 1);
+  }
 
   const manual: Record<string, Record<string, ManualPick>> = {};
   for (const slot of INCENTIVE_SLOTS) {

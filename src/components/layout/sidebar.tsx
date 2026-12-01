@@ -72,6 +72,12 @@ const teamBlueprintNav: NavItem = {
   icon: BookOpen,
 };
 
+const teamStarsNav: NavItem = {
+  href: "/stars",
+  label: "Team Stars",
+  icon: Star,
+};
+
 const weeklyEvaluationNav: NavItem = {
   href: "/weekly-evaluation",
   label: "Weekly Evaluation",
@@ -110,6 +116,7 @@ function personalWorkspaceItems(teamMemberId: string): NavItem[] {
     { href: "/my-emails", label: "My Emails", icon: Mail },
     { href: "/my-orders", label: "My Orders", icon: Trophy },
     { href: "/my-stars", label: "My 5 Stars", icon: Star },
+    { href: "/stars", label: "Team Stars", icon: Star },
     { href: "/my-prospects", label: "My Prospects", icon: UserPlus },
     { href: "/my-fines", label: "My Fines", icon: AlertTriangle },
     { href: "/team-fines", label: "Team Fines", icon: Users },
@@ -176,7 +183,7 @@ function buildNavSections(
   );
   if (adminItems.length > 0) {
     if (!teamMemberId) {
-      adminItems = [teamBlueprintNav, weeklyEvaluationNav, ...adminItems];
+      adminItems = [teamBlueprintNav, weeklyEvaluationNav, teamStarsNav, ...adminItems];
     }
     sections.push({
       id: "admin",

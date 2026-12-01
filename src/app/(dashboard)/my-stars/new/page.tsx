@@ -12,8 +12,8 @@ export default async function MyStarsNewPage() {
     <RecordPageShell
       backHref="/my-stars"
       backLabel="Back to My 5 Stars"
-      title="Record a 5-star review"
-      subtitle="Save the screenshot from Fiverr. That picture is what counts toward the incentive."
+      title="Record a star review"
+      subtitle="Check the empty stars, then slide the bar for a point such as 4.7. The screenshot is still required."
       icon={Star}
       tone="account"
     >
