@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatDate } from "@/lib/utils";
 import { getMemberImageUrl } from "@/lib/storage/member-uploads";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { EvidencePreview } from "@/components/shared/evidence-preview";
 import type { FiveStarReview } from "@/types/database";
 
@@ -32,10 +33,13 @@ export default async function MyStarsPage() {
     .order("received_date", { ascending: false });
 
   const reviews = (data ?? []) as FiveStarReview[];
+  const admin = createAdminClient();
   const withShots = await Promise.all(
     reviews.map(async (review) => ({
       review,
-      url: await getMemberImageUrl(supabase, review.screenshot_path),
+      url:
+        (await getMemberImageUrl(supabase, review.screenshot_path)) ??
+        (admin ? await getMemberImageUrl(admin, review.screenshot_path) : null),
     }))
   );
 
@@ -73,8 +77,12 @@ export default async function MyStarsPage() {
         <ul className="grid gap-4 sm:grid-cols-2">
           {withShots.map(({ review, url }) => (
             <li key={review.id} className="overflow-hidden rounded-2xl border border-neutral-200 bg-white">
-              {url && (
-                <EvidencePreview src={url} alt="5-star review evidence" className="h-48 w-full object-cover" />
+              {url ? (
+                <EvidencePreview src={url} alt="5-star review evidence" className="h-48 w-full object-contain bg-neutral-50" />
+              ) : (
+                <div className="flex h-48 items-center justify-center bg-[#f6e8ec] px-4 text-center text-sm font-medium text-[#7b1e3a]">
+                  Screenshot saved. The preview will show after the next refresh.
+                </div>
               )}
               <div className="space-y-1 p-4">
                 <p className="font-semibold text-neutral-900">{review.buyer_name || "Buyer"}</p>

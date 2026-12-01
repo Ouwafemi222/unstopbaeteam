@@ -66,6 +66,45 @@ async function fetchProgress(month: string) {
   };
 }
 
+function StarPicture({
+  path,
+  url,
+  alt,
+}: {
+  path: string;
+  url: string | null;
+  alt: string;
+}) {
+  const [src, setSrc] = useState<string | null>(url);
+
+  useEffect(() => {
+    if (url) {
+      setSrc(url);
+      return;
+    }
+    let cancelled = false;
+    fetch(`/api/member-image?path=${encodeURIComponent(path)}`)
+      .then((response) => response.json())
+      .then((body: { url?: string | null }) => {
+        if (!cancelled && body.url) setSrc(body.url);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [path, url]);
+
+  if (!src) {
+    return (
+      <div className="flex h-36 items-center justify-center bg-[#f6e8ec] px-3 text-center text-xs font-medium text-[#7b1e3a]">
+        Loading the 5-star screenshot
+      </div>
+    );
+  }
+
+  return <EvidencePreview src={src} alt={alt} className="h-36 w-full object-contain bg-neutral-50" />;
+}
+
 export function IncentiveBoard({ readOnly = false }: { readOnly?: boolean }) {
   const nowMonth = currentYearMonth();
   const lastMonth = shiftMonth(nowMonth, -1);
@@ -683,13 +722,11 @@ export function IncentiveBoard({ readOnly = false }: { readOnly?: boolean }) {
                     const name = members.find((member) => member.id === review.team_member_id)?.full_name ?? "Member";
                     return (
                       <li key={review.id} className="overflow-hidden rounded-xl border border-neutral-200">
-                        {review.url && (
-                          <EvidencePreview
-                            src={review.url}
-                            alt={`${name} 5-star evidence`}
-                            className="h-36 w-full object-cover"
-                          />
-                        )}
+                        <StarPicture
+                          path={review.screenshot_path}
+                          url={review.url}
+                          alt={`${name} 5-star evidence`}
+                        />
                         <p className="px-3 py-2 text-sm text-neutral-700">
                           <span className="font-medium text-neutral-900">{name}</span>
                           {review.buyer_name ? ` · ${review.buyer_name}` : ""} · {review.received_date}

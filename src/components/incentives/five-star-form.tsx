@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2 } from "lucide-react";
+import { ImagePlus, Loader2, Star } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -23,8 +23,28 @@ export function FiveStarForm({
 }) {
   const [loading, setLoading] = useState(false);
   const [file, setFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
   const supabase = createClient();
+
+  useEffect(() => {
+    if (!file) {
+      setPreviewUrl(null);
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    setPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+
+  function chooseFile(next: File | null) {
+    if (next && !next.type.startsWith("image/")) {
+      toast.error("The evidence has to be an image.");
+      return;
+    }
+    setFile(next);
+  }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -97,18 +117,44 @@ export function FiveStarForm({
         <Input id="gig_name" name="gig_name" placeholder="What they ordered" />
       </div>
       <div className="space-y-2">
-        <Label htmlFor="screenshot">Screenshot of the 5 stars</Label>
-        <Input
+        <div className="flex items-center gap-2">
+          <Label htmlFor="screenshot">Screenshot of the 5 stars</Label>
+          <span className="rounded-full bg-[#7b1e3a] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
+            Required
+          </span>
+        </div>
+        <input
+          ref={fileRef}
           id="screenshot"
           name="screenshot"
           type="file"
           accept="image/png,image/jpeg,image/webp"
           required
-          onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+          className="sr-only"
+          onChange={(event) => chooseFile(event.target.files?.[0] ?? null)}
         />
-        <p className="text-xs text-neutral-500">
-          This picture is the evidence. The incentive tracker counts only reviews that have one.
-        </p>
+        <button
+          type="button"
+          onClick={() => fileRef.current?.click()}
+          className="flex w-full flex-col items-center rounded-2xl border-2 border-dashed border-[#7b1e3a] bg-[#f6e8ec] px-4 py-8 text-center"
+        >
+          <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#7b1e3a] text-white">
+            {previewUrl ? <Star className="h-7 w-7" /> : <ImagePlus className="h-7 w-7" />}
+          </span>
+          <span className="mt-3 text-base font-bold text-[#5c1228]">
+            {file ? "Change the screenshot" : "Choose the 5-star screenshot"}
+          </span>
+          <span className="mt-1 max-w-sm text-sm text-neutral-600">
+            This picture is required. Open the review on Fiverr and upload the screenshot. PNG, JPG, or WEBP, under 5 MB.
+          </span>
+        </button>
+        {previewUrl ? (
+          <div className="overflow-hidden rounded-2xl border border-[#7b1e3a]/20 bg-white">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={previewUrl} alt="Preview of the 5-star screenshot" className="max-h-80 w-full object-contain" />
+            <p className="border-t border-neutral-100 px-3 py-2 text-xs text-neutral-500">{file?.name}</p>
+          </div>
+        ) : null}
       </div>
       <div className="space-y-2">
         <Label htmlFor="note">Note</Label>
