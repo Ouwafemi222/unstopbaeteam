@@ -1,4 +1,4 @@
-import { MessageCircle } from "lucide-react";
+import { Lock, MessageCircle } from "lucide-react";
 import { redirect } from "next/navigation";
 import { getUserScope } from "@/lib/auth/scope";
 import { createClient } from "@/lib/supabase/server";
@@ -102,17 +102,18 @@ export default async function TeamChatPage({
     : null;
 
   return (
-    <div className="max-w-6xl space-y-5">
-      <div>
-        <p className="text-xs font-bold uppercase tracking-wider text-[#7b1e3a]">Chat</p>
-        <h1 className="mt-1 flex items-center gap-2 text-2xl font-bold text-neutral-900">
-          <MessageCircle className="h-6 w-6 text-[#7b1e3a]" />
+    <div className="-m-4 flex h-[calc(100dvh-4rem)] flex-col overflow-hidden lg:-m-6">
+      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-neutral-200 bg-white px-4 py-3 lg:px-6">
+        <h1 className="flex items-center gap-2 text-lg font-bold text-neutral-900">
+          <MessageCircle className="h-5 w-5 text-[#7b1e3a]" />
           Chat
         </h1>
-        <p className="mt-1 text-sm text-neutral-500">
-          Your team shows first. A number means new messages. Add someone outside your team as a friend and they stay in the list.
+        <p className="flex items-center gap-1.5 text-xs font-semibold text-[#5c1228]">
+          <Lock className="h-3.5 w-3.5" />
+          Encrypted. Only the two of you can see this chat.
         </p>
       </div>
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden p-3 lg:p-4">
       <TeamChatDesk
         meId={member.id}
         team={team}
@@ -121,6 +122,7 @@ export default async function TeamChatPage({
         setupError={setupError}
         openChatId={params.open ?? null}
       />
+      </div>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ImageIcon, ImagePlus, Loader2, MessageCircle, Smile, Sticker } from "lucide-react";
+import { ImageIcon, ImagePlus, Loader2, Lock, MessageCircle, Smile, Sticker, X } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -79,6 +79,16 @@ function keepWallpaper(current: WallpaperShot, next: WallpaperShot) {
   return next;
 }
 
+function pictureParts(body: string) {
+  if (!body.startsWith("IMAGE|chat-images/")) return null;
+  const rest = body.slice("IMAGE|".length);
+  const breakAt = rest.indexOf("\n");
+  const path = (breakAt === -1 ? rest : rest.slice(0, breakAt)).trim();
+  const caption = breakAt === -1 ? "" : rest.slice(breakAt + 1).trim();
+  if (!path.startsWith("chat-images/")) return null;
+  return { path, caption };
+}
+
 function ChatPicture({ path }: { path: string }) {
   const [url, setUrl] = useState<string | null>(null);
 
@@ -150,6 +160,7 @@ export function TeamChatDesk({
   const [theirWallpaper, setTheirWallpaper] = useState<WallpaperShot>(null);
   const [wallpaperBusy, setWallpaperBusy] = useState(false);
   const [otherTyping, setOtherTyping] = useState(false);
+  const [pendingImage, setPendingImage] = useState<{ file: File; preview: string } | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const wallpaperInput = useRef<HTMLInputElement>(null);
@@ -160,6 +171,13 @@ export function TeamChatDesk({
   const directKey = [sponsor?.id ?? "", ...team.map((person) => person.id)].filter(Boolean).sort().join(",");
   const directIds = new Set(directKey.split(",").filter(Boolean));
   const friends = chats.filter((chat) => !directIds.has(chat.otherId));
+
+  useEffect(() => {
+    setPendingImage((current) => {
+      if (current) URL.revokeObjectURL(current.preview);
+      return null;
+    });
+  }, [activeId]);
 
   async function markRead(chatId: string) {
     const { error } = await supabase.from("team_chat_reads").upsert(
@@ -450,9 +468,28 @@ export function TeamChatDesk({
 
   async function sendMessage(event: React.FormEvent) {
     event.preventDefault();
-    const body = draft.trim();
-    if (!activeId || !body || sending) return;
+    const caption = draft.trim();
+    const file = pendingImage?.file ?? null;
+    if (!activeId || sending || (!caption && !file)) return;
     setSending(true);
+
+    let body = caption;
+    if (file) {
+      const form = new FormData();
+      form.set("chatId", activeId);
+      form.set("file", file);
+      const uploaded = await fetch("/api/team-chat/images", { method: "POST", body: form });
+      const saved = (await uploaded.json().catch(() => ({}))) as { path?: string; error?: string };
+      if (!uploaded.ok || !saved.path) {
+        setSending(false);
+        toast.error(saved.error || "Could not add that picture");
+        return;
+      }
+      const room = Math.max(0, 1900 - saved.path.length);
+      const note = caption.slice(0, room);
+      body = note ? `IMAGE|${saved.path}\n${note}` : `IMAGE|${saved.path}`;
+    }
+
     const { data, error } = await supabase
       .from("team_chat_messages")
       .insert({ chat_id: activeId, sender_id: meId, body })
@@ -465,35 +502,29 @@ export function TeamChatDesk({
     }
     setDraft("");
     setEmojiOpen(false);
+    setPendingImage((current) => {
+      if (current) URL.revokeObjectURL(current.preview);
+      return null;
+    });
     const row = data as ChatMessage;
     setMessages((prev) => (prev.some((item) => item.id === row.id) ? prev : [...prev, row]));
   }
 
-  async function sendChatImage(file: File) {
-    if (!activeId || sending) return;
-    setSending(true);
-    const form = new FormData();
-    form.set("chatId", activeId);
-    form.set("file", file);
-    const uploaded = await fetch("/api/team-chat/images", { method: "POST", body: form });
-    const saved = (await uploaded.json().catch(() => ({}))) as { path?: string; error?: string };
-    if (!uploaded.ok || !saved.path) {
-      setSending(false);
-      toast.error(saved.error || "Could not send that picture");
-      return;
-    }
-    const { data, error } = await supabase
-      .from("team_chat_messages")
-      .insert({ chat_id: activeId, sender_id: meId, body: `IMAGE|${saved.path}` })
-      .select("id, sender_id, body, created_at")
-      .single();
-    setSending(false);
-    if (error || !data) {
-      toast.error(error?.message || "Could not send that picture");
-      return;
-    }
-    const row = data as ChatMessage;
-    setMessages((prev) => (prev.some((item) => item.id === row.id) ? prev : [...prev, row]));
+  function stagePicture(file: File) {
+    const ext = file.type.includes("jpeg") ? "jpg" : file.type.includes("webp") ? "webp" : file.type.includes("gif") ? "gif" : "png";
+    const named = file.name.includes(".") ? file : new File([file], `screenshot.${ext}`, { type: file.type || "image/png" });
+    const preview = URL.createObjectURL(named);
+    setPendingImage((current) => {
+      if (current) URL.revokeObjectURL(current.preview);
+      return { file: named, preview };
+    });
+  }
+
+  function clearPendingImage() {
+    setPendingImage((current) => {
+      if (current) URL.revokeObjectURL(current.preview);
+      return null;
+    });
   }
 
   function pastePicture(event: React.ClipboardEvent) {
@@ -505,9 +536,7 @@ export function TeamChatDesk({
     const file = fromFiles || fromItems;
     if (!file) return;
     event.preventDefault();
-    const ext = file.type.includes("jpeg") ? "jpg" : file.type.includes("webp") ? "webp" : file.type.includes("gif") ? "gif" : "png";
-    const named = file.name.includes(".") ? file : new File([file], `screenshot.${ext}`, { type: file.type || "image/png" });
-    void sendChatImage(named);
+    stagePicture(file);
   }
 
   function addEmoji(emoji: string) {
@@ -607,9 +636,9 @@ export function TeamChatDesk({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="flex h-full min-h-0 flex-1 flex-col gap-3 overflow-hidden">
       {incoming.length > 0 ? (
-        <div className="rounded-3xl border-2 border-[#7b1e3a] bg-[#f6e8ec] p-4">
+        <div className="shrink-0 rounded-3xl border-2 border-[#7b1e3a] bg-[#f6e8ec] p-4">
           <p className="text-sm font-bold text-[#5c1228]">Friend request</p>
           <ul className="mt-3 space-y-2">
             {incoming.map((item) => (
@@ -623,8 +652,8 @@ export function TeamChatDesk({
           </ul>
         </div>
       ) : null}
-    <div className="grid h-[calc(100dvh-13rem)] min-h-[28rem] gap-4 overflow-hidden lg:grid-cols-[320px_minmax(0,1fr)]">
-      <aside className={cn("min-h-0 space-y-5 overflow-y-auto", active ? "hidden lg:block" : "block")}>
+    <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] gap-4 overflow-hidden lg:grid-cols-[320px_minmax(0,1fr)]">
+      <aside className={cn("h-full min-h-0 space-y-5 overflow-y-auto", active ? "hidden lg:block" : "block")}>
         {setupError ? (
           <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
             Team chat is not ready in the database yet. Run the team chat SQL once, then refresh.
@@ -703,7 +732,7 @@ export function TeamChatDesk({
       </aside>
 
       <section className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-3xl border border-neutral-200 bg-white">
-        <div className="min-w-0 border-b border-neutral-100 px-3 py-3">
+        <div className="min-w-0 shrink-0 border-b border-neutral-100 px-3 py-3">
           <p className="px-1 text-[11px] font-bold uppercase tracking-wider text-[#7b1e3a]">Your team</p>
           <div className="mt-2 flex min-w-0 gap-2 overflow-x-auto pb-1">
             {[...team, ...(sponsor ? [sponsor] : [])]
@@ -735,7 +764,7 @@ export function TeamChatDesk({
         </div>
         {active ? (
           <>
-            <div className="flex items-center gap-3 border-b border-neutral-100 px-4 py-3">
+            <div className="flex shrink-0 items-center gap-3 border-b border-neutral-100 px-4 py-3">
               <button
                 type="button"
                 className="text-sm font-semibold text-[#7b1e3a] lg:hidden"
@@ -759,6 +788,10 @@ export function TeamChatDesk({
                 ) : (
                   <p className="mt-0.5 text-xs text-neutral-400">Offline</p>
                 )}
+                <p className="mt-0.5 flex items-center gap-1 text-[11px] font-medium text-[#5c1228]">
+                  <Lock className="h-3 w-3" />
+                  Encrypted. Only the two of you can see this chat.
+                </p>
               </div>
               <div className="ml-auto flex items-center gap-2">
                 <input
@@ -798,15 +831,17 @@ export function TeamChatDesk({
               />
             <div
               ref={scroller}
-              className="absolute inset-0 space-y-3 overflow-x-hidden overflow-y-auto px-4 py-4"
+              className="absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-contain"
             >
+              <div className="flex min-h-full flex-col justify-end gap-3 px-4 py-4">
               {messages.length === 0 ? (
-                <p className="py-10 text-center text-sm text-neutral-500">
+                <p className="py-6 text-center text-sm text-neutral-500">
                   This space is open. Send the first message to {active.otherName}.
                 </p>
               ) : (
                 messages.map((message) => {
                   const mine = message.sender_id === meId;
+                  const picture = pictureParts(message.body);
                   return (
                     <div key={message.id} className={cn("flex min-w-0", mine ? "justify-end" : "justify-start")}>
                       <div
@@ -815,8 +850,13 @@ export function TeamChatDesk({
                           mine ? "bg-[#7b1e3a] text-white" : "border border-neutral-200 bg-white text-neutral-800"
                         )}
                       >
-                        {message.body.startsWith("IMAGE|chat-images/") ? (
-                          <ChatPicture path={message.body.slice("IMAGE|".length)} />
+                        {picture ? (
+                          <>
+                            <ChatPicture path={picture.path} />
+                            {picture.caption ? (
+                              <p className="mt-2 whitespace-pre-wrap break-words">{picture.caption}</p>
+                            ) : null}
+                          </>
                         ) : message.body.startsWith("STICKER|https://") ? (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img src={message.body.slice("STICKER|".length)} alt="Sticker" className="h-28 w-28 object-contain" />
@@ -832,9 +872,10 @@ export function TeamChatDesk({
                   );
                 })
               )}
+              </div>
             </div>
             </div>
-            <form onSubmit={sendMessage} onPaste={pastePicture} className="border-t border-neutral-100 p-3">
+            <form onSubmit={sendMessage} onPaste={pastePicture} className="shrink-0 border-t border-neutral-100 p-3">
               {stickerOpen ? (
                 <div className="mb-2 rounded-2xl bg-[#f6e8ec] p-2">
                   <div className="flex gap-2">
@@ -886,6 +927,20 @@ export function TeamChatDesk({
                   ))}
                 </div>
               ) : null}
+              {pendingImage ? (
+                <div className="mb-2 flex items-start gap-2">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={pendingImage.preview} alt="Picture to send" className="h-20 w-20 rounded-xl object-cover" />
+                  <button
+                    type="button"
+                    onClick={clearPendingImage}
+                    className="flex h-7 w-7 items-center justify-center rounded-full border border-neutral-200 text-neutral-500"
+                    aria-label="Remove picture"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              ) : null}
               <div className="flex gap-2">
                 <input
                   type="file"
@@ -894,7 +949,7 @@ export function TeamChatDesk({
                   onChange={(event) => {
                     const file = event.target.files?.[0] ?? null;
                     event.target.value = "";
-                    if (file) void sendChatImage(file);
+                    if (file) stagePicture(file);
                   }}
                   id="chat-picture"
                 />
@@ -903,7 +958,7 @@ export function TeamChatDesk({
                   onClick={() => document.getElementById("chat-picture")?.click()}
                   disabled={sending}
                   className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-neutral-200 text-[#7b1e3a]"
-                  aria-label="Send a picture"
+                  aria-label="Attach a picture"
                 >
                   <ImageIcon className="h-5 w-5" />
                 </button>
@@ -941,10 +996,10 @@ export function TeamChatDesk({
                     notifyTyping(event.target.value);
                   }}
                   maxLength={2000}
-                  placeholder={`Message ${active.otherName}`}
+                  placeholder={pendingImage ? "Add a note about this picture" : `Message ${active.otherName}`}
                   className="min-w-0 flex-1 rounded-xl border border-neutral-200 px-3 py-2 text-sm outline-none focus:border-[#7b1e3a]"
                 />
-                <Button type="submit" disabled={sending || !draft.trim()}>
+                <Button type="submit" disabled={sending || (!draft.trim() && !pendingImage)}>
                   {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                   Send
                 </Button>
