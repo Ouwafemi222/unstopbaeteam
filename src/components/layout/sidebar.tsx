@@ -7,6 +7,7 @@ import {
   Users,
   Briefcase,
   MessageSquare,
+  MessageCircle,
   Wrench,
   TrendingUp,
   FileText,
@@ -72,12 +73,6 @@ const teamBlueprintNav: NavItem = {
   icon: BookOpen,
 };
 
-const teamStarsNav: NavItem = {
-  href: "/stars",
-  label: "Team Stars",
-  icon: Star,
-};
-
 const weeklyEvaluationNav: NavItem = {
   href: "/weekly-evaluation",
   label: "Weekly Evaluation",
@@ -91,6 +86,7 @@ const adminNavItems: NavItem[] = [
   { href: "/messages", label: "All Messages", icon: MessageSquare, permission: "messages.view" },
   { href: "/emails", label: "All Emails", icon: Mail, superOnly: true },
   { href: "/orders", label: "All Orders", icon: Trophy, permission: "messages.view" },
+  { href: "/stars", label: "All Team 5 Stars", icon: Star },
   { href: "/services", label: "Services", icon: Wrench },
   { href: "/performance", label: "Monthly Performance", icon: TrendingUp, permission: "reports.view" },
   { href: "/weekly-activity", label: "Weekly Activity", icon: ClipboardList, permission: "reports.view" },
@@ -108,6 +104,7 @@ const adminNavItems: NavItem[] = [
 
 function personalWorkspaceItems(teamMemberId: string): NavItem[] {
   const items: NavItem[] = [
+    { href: "/team-chat", label: "Chat", icon: MessageCircle },
     { href: "/team-blueprint", label: "Team Blueprint", icon: BookOpen },
     weeklyEvaluationNav,
     { href: "/phone-numbers", label: "Phone number", icon: Phone },
@@ -116,7 +113,7 @@ function personalWorkspaceItems(teamMemberId: string): NavItem[] {
     { href: "/my-emails", label: "My Emails", icon: Mail },
     { href: "/my-orders", label: "My Orders", icon: Trophy },
     { href: "/my-stars", label: "My 5 Stars", icon: Star },
-    { href: "/stars", label: "Team Stars", icon: Star },
+    { href: "/stars", label: "All Team 5 Stars", icon: Star },
     { href: "/my-prospects", label: "My Prospects", icon: UserPlus },
     { href: "/my-fines", label: "My Fines", icon: AlertTriangle },
     { href: "/team-fines", label: "Team Fines", icon: Users },
@@ -183,7 +180,7 @@ function buildNavSections(
   );
   if (adminItems.length > 0) {
     if (!teamMemberId) {
-      adminItems = [teamBlueprintNav, weeklyEvaluationNav, teamStarsNav, ...adminItems];
+      adminItems = [teamBlueprintNav, weeklyEvaluationNav, ...adminItems];
     }
     sections.push({
       id: "admin",

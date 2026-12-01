@@ -50,7 +50,7 @@ export default async function TeamStarsPage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="text-xs font-bold uppercase tracking-wider text-[#7b1e3a]">Whole team</p>
-          <h1 className="mt-1 text-2xl font-bold text-neutral-900">Team star reviews</h1>
+          <h1 className="mt-1 text-2xl font-bold text-neutral-900">All Team 5 Stars</h1>
           <p className="mt-1 text-neutral-500">
             Every star a teammate records shows here, from 5.0 down to a point such as 4.7.
           </p>
