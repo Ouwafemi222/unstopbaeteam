@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { ImagePlus, Loader2, MessageCircle, Smile, Sticker } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
@@ -40,6 +40,33 @@ function orderedPair(left: string, right: string) {
   return left < right
     ? { member_a: left, member_b: right }
     : { member_a: right, member_b: left };
+}
+
+function chatWallpaperStyle(
+  meId: string,
+  otherId: string,
+  mine: string | null,
+  theirs: string | null
+): CSSProperties | undefined {
+  const wash = "linear-gradient(rgba(255,255,255,0.42), rgba(255,255,255,0.42))";
+  const left = meId < otherId ? mine : theirs;
+  const right = meId < otherId ? theirs : mine;
+  if (left && right) {
+    return {
+      backgroundImage: `${wash}, url("${left}"), url("${right}")`,
+      backgroundSize: "100% 100%, 50% 100%, 50% 100%",
+      backgroundPosition: "center, left center, right center",
+      backgroundRepeat: "no-repeat",
+    };
+  }
+  const single = left || right;
+  if (!single) return undefined;
+  return {
+    backgroundImage: `${wash}, url("${single}")`,
+    backgroundSize: "100% 100%, cover",
+    backgroundPosition: "center, center",
+    backgroundRepeat: "no-repeat",
+  };
 }
 
 function CountBadge({ count }: { count: number }) {
@@ -86,7 +113,8 @@ export function TeamChatDesk({
   const [friendQuery, setFriendQuery] = useState("");
   const [friendHits, setFriendHits] = useState<ChatPerson[]>([]);
   const [searching, setSearching] = useState(false);
-  const [wallpaper, setWallpaper] = useState<string | null>(null);
+  const [myWallpaper, setMyWallpaper] = useState<string | null>(null);
+  const [theirWallpaper, setTheirWallpaper] = useState<string | null>(null);
   const [wallpaperBusy, setWallpaperBusy] = useState(false);
   const [otherTyping, setOtherTyping] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
@@ -220,17 +248,25 @@ export function TeamChatDesk({
   }, [active?.otherId]);
 
   useEffect(() => {
+    const otherId = active?.otherId;
     let cancelled = false;
-    fetch("/api/team-chat/wallpaper", { cache: "no-store" })
-      .then((response) => response.json())
-      .then((body: { url?: string | null }) => {
-        if (!cancelled && body.url) setWallpaper(body.url);
-      })
-      .catch(() => {});
+    async function loadWallpapers() {
+      const query = otherId ? `?memberId=${encodeURIComponent(otherId)}` : "";
+      const response = await fetch(`/api/team-chat/wallpaper${query}`, { cache: "no-store" });
+      const body = (await response.json().catch(() => ({}))) as { mine?: string | null; theirs?: string | null };
+      if (cancelled) return;
+      setMyWallpaper(body.mine ?? null);
+      setTheirWallpaper(body.theirs ?? null);
+    }
+    void loadWallpapers();
+    const timer = setInterval(() => {
+      void loadWallpapers();
+    }, 6000);
     return () => {
       cancelled = true;
+      clearInterval(timer);
     };
-  }, []);
+  }, [active?.otherId]);
 
   useEffect(() => {
     if (!activeId) {
@@ -244,6 +280,17 @@ export function TeamChatDesk({
     typingChannel.current = channel;
     let hide: ReturnType<typeof setTimeout> | undefined;
     try {
+      channel.on("broadcast", { event: "wallpaper" }, () => {
+        const otherId = active?.otherId;
+        const query = otherId ? `?memberId=${encodeURIComponent(otherId)}` : "";
+        void fetch(`/api/team-chat/wallpaper${query}`, { cache: "no-store" })
+          .then((response) => response.json())
+          .then((body: { mine?: string | null; theirs?: string | null }) => {
+            setMyWallpaper(body.mine ?? null);
+            setTheirWallpaper(body.theirs ?? null);
+          })
+          .catch(() => {});
+      });
       channel.on("broadcast", { event: "typing" }, ({ payload }) => {
         const who = typeof payload?.memberId === "string" ? payload.memberId : "";
         if (!who || who === meId) return;
@@ -285,7 +332,8 @@ export function TeamChatDesk({
       toast.error(body.error || "Could not set that wallpaper");
       return;
     }
-    setWallpaper(body.url);
+    setMyWallpaper(body.url);
+    void typingChannel.current?.send({ type: "broadcast", event: "wallpaper", payload: { memberId: meId } });
   }
 
   async function clearWallpaper() {
@@ -296,7 +344,8 @@ export function TeamChatDesk({
       toast.error("Could not remove the wallpaper");
       return;
     }
-    setWallpaper(null);
+    setMyWallpaper(null);
+    void typingChannel.current?.send({ type: "broadcast", event: "wallpaper", payload: { memberId: meId } });
   }
 
   function chatFor(personId: string) {
@@ -656,7 +705,7 @@ export function TeamChatDesk({
                   {wallpaperBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}
                   Wallpaper
                 </button>
-                {wallpaper ? (
+                {myWallpaper ? (
                   <button type="button" onClick={() => void clearWallpaper()} className="text-xs font-semibold text-neutral-500">
                     Remove
                   </button>
@@ -665,11 +714,8 @@ export function TeamChatDesk({
             </div>
             <div
               ref={scroller}
-              className={cn(
-                "flex-1 space-y-3 overflow-y-auto bg-[#faf8f9] bg-cover bg-center px-4 py-4",
-                wallpaper && "bg-white/40"
-              )}
-              style={wallpaper ? { backgroundImage: `linear-gradient(rgba(255,255,255,0.45), rgba(255,255,255,0.45)), url(${wallpaper})` } : undefined}
+              className="flex-1 space-y-3 overflow-y-auto bg-[#faf8f9] bg-no-repeat px-4 py-4"
+              style={chatWallpaperStyle(meId, active.otherId, myWallpaper, theirWallpaper)}
             >
               {messages.length === 0 ? (
                 <p className="py-10 text-center text-sm text-neutral-500">

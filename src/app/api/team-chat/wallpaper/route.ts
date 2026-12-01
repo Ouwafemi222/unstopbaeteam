@@ -34,11 +34,30 @@ async function currentUrl(admin: NonNullable<Awaited<ReturnType<typeof viewer>>>
   return data?.signedUrl ?? null;
 }
 
-export async function GET() {
+const UUID = /^[0-9a-f-]{36}$/i;
+
+async function sharesChat(
+  admin: NonNullable<Awaited<ReturnType<typeof viewer>>>["admin"],
+  meId: string,
+  otherId: string
+) {
+  const memberA = meId < otherId ? meId : otherId;
+  const memberB = meId < otherId ? otherId : meId;
+  const { data } = await admin.from("team_chats").select("id").eq("member_a", memberA).eq("member_b", memberB).maybeSingle();
+  return Boolean(data);
+}
+
+export async function GET(request: Request) {
   const me = await viewer();
-  if (!me) return NextResponse.json({ url: null });
-  const url = await currentUrl(me.admin, me.id);
-  return NextResponse.json({ url });
+  if (!me) return NextResponse.json({ mine: null, theirs: null });
+
+  const otherId = new URL(request.url).searchParams.get("memberId") ?? "";
+  const mine = await currentUrl(me.admin, me.id);
+  if (!UUID.test(otherId) || otherId === me.id) return NextResponse.json({ mine, theirs: null });
+  if (!(await sharesChat(me.admin, me.id, otherId))) return NextResponse.json({ mine, theirs: null });
+
+  const theirs = await currentUrl(me.admin, otherId);
+  return NextResponse.json({ mine, theirs });
 }
 
 export async function POST(request: Request) {
