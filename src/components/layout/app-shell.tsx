@@ -14,6 +14,7 @@ import { FiveStarChamp } from "@/components/incentives/five-star-champ";
 import { IncentiveEntryDrop } from "@/components/incentives/incentive-entry-drop";
 import { FinePaymentRug } from "@/components/fines/fine-payment-rug";
 import { TeamPresenceBeacon } from "@/components/chat/team-presence";
+import { FriendRequestBanner } from "@/components/chat/friend-request-banner";
 import type { Profile } from "@/types/database";
 import { cn } from "@/lib/utils";
 
@@ -76,6 +77,7 @@ export function AppShell({
       <IncentiveEntryDrop teamMemberId={teamMemberId ?? null} />
       <FinePaymentRug />
       {teamMemberId ? <TeamPresenceBeacon memberId={teamMemberId} /> : null}
+      {teamMemberId ? <FriendRequestBanner /> : null}
       <Sidebar
         permissions={permissions}
         collapsed={collapsed}

@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { RelativeTime } from "@/components/shared/relative-time";
 import { useChatUnread } from "@/components/chat/chat-unread";
+import { acceptFriendRequest, rememberOutgoing, useFriendRequests } from "@/components/chat/friend-requests";
 import { OnlineDot, useOnlineMembers } from "@/components/chat/team-presence";
 import { cn } from "@/lib/utils";
 
@@ -56,15 +57,18 @@ export function TeamChatDesk({
   sponsor,
   initialChats,
   setupError,
+  openChatId = null,
 }: {
   meId: string;
   team: ChatPerson[];
   sponsor: ChatPerson | null;
   initialChats: ChatThread[];
   setupError: string | null;
+  openChatId?: string | null;
 }) {
   const supabase = createClient();
   const { counts } = useChatUnread(meId);
+  const { incoming, outgoing } = useFriendRequests(true);
   const online = useOnlineMembers();
   const [chats, setChats] = useState<ChatThread[]>(initialChats);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -81,8 +85,6 @@ export function TeamChatDesk({
   const [friendQuery, setFriendQuery] = useState("");
   const [friendHits, setFriendHits] = useState<ChatPerson[]>([]);
   const [searching, setSearching] = useState(false);
-  const [incoming, setIncoming] = useState<{ id: string; memberId: string; name: string }[]>([]);
-  const [outgoing, setOutgoing] = useState<{ id: string; memberId: string; name: string }[]>([]);
   const scroller = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -186,19 +188,9 @@ export function TeamChatDesk({
   }, [friendQuery, directKey]);
 
   useEffect(() => {
-    let cancelled = false;
-    fetch("/api/team-chat/friends")
-      .then((response) => response.json())
-      .then((body: { incoming?: { id: string; memberId: string; name: string }[]; outgoing?: { id: string; memberId: string; name: string }[] }) => {
-        if (cancelled) return;
-        setIncoming(body.incoming ?? []);
-        setOutgoing(body.outgoing ?? []);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+    if (!openChatId) return;
+    if (chats.some((chat) => chat.id === openChatId)) setActiveId(openChatId);
+  }, [openChatId, chats]);
 
   function chatFor(personId: string) {
     return chats.find((chat) => chat.otherId === personId) ?? null;
@@ -244,11 +236,7 @@ export function TeamChatDesk({
       toast.error(body.error || "Could not send the friend request");
       return;
     }
-    setOutgoing((prev) =>
-      prev.some((item) => item.memberId === person.id)
-        ? prev
-        : [...prev, { id: `local-${person.id}`, memberId: person.id, name: body.name || person.name }]
-    );
+    rememberOutgoing({ id: `local-${person.id}`, memberId: person.id, name: body.name || person.name });
     setFriendQuery("");
     setFriendHits([]);
     toast.success("Friend request sent");
@@ -256,20 +244,14 @@ export function TeamChatDesk({
 
   async function acceptRequest(memberId: string, name: string) {
     setAddingId(memberId);
-    const response = await fetch("/api/team-chat/friends", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "accept", memberId }),
-    });
-    const body = (await response.json().catch(() => ({}))) as { error?: string; chatId?: string; name?: string };
+    const result = await acceptFriendRequest(memberId);
     setAddingId(null);
-    if (!response.ok || !body.chatId) {
-      toast.error(body.error || "Could not accept the request");
+    if ("error" in result) {
+      toast.error(result.error);
       return;
     }
-    const thread = { id: body.chatId, otherId: memberId, otherName: body.name || name };
+    const thread = { id: result.chatId, otherId: memberId, otherName: result.name || name };
     setChats((prev) => [thread, ...prev.filter((chat) => chat.otherId !== memberId)]);
-    setIncoming((prev) => prev.filter((item) => item.memberId !== memberId));
     setActiveId(thread.id);
     toast.success("Friend request accepted");
   }
@@ -377,6 +359,22 @@ export function TeamChatDesk({
   }
 
   return (
+    <div className="space-y-4">
+      {incoming.length > 0 ? (
+        <div className="rounded-3xl border-2 border-[#7b1e3a] bg-[#f6e8ec] p-4">
+          <p className="text-sm font-bold text-[#5c1228]">Friend request</p>
+          <ul className="mt-3 space-y-2">
+            {incoming.map((item) => (
+              <li key={item.id} className="flex items-center justify-between gap-3">
+                <p className="text-sm font-semibold text-[#5c1228]">{item.name} sent you a friend request</p>
+                <Button type="button" size="sm" disabled={addingId === item.memberId} onClick={() => acceptRequest(item.memberId, item.name)}>
+                  Accept
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
     <div className="grid min-h-[70vh] gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
       <aside className={cn("space-y-5", active ? "hidden lg:block" : "block")}>
         {setupError ? (
@@ -486,18 +484,6 @@ export function TeamChatDesk({
                 );
               })}
           </div>
-          {incoming.length > 0 ? (
-            <ul className="mt-3 space-y-2">
-              {incoming.map((item) => (
-                <li key={item.id} className="flex items-center justify-between gap-3 rounded-2xl bg-[#f6e8ec] px-3 py-2">
-                  <p className="text-sm font-semibold text-[#5c1228]">{item.name} sent a friend request</p>
-                  <Button type="button" size="sm" disabled={addingId === item.memberId} onClick={() => acceptRequest(item.memberId, item.name)}>
-                    Accept
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          ) : null}
         </div>
         {active ? (
           <>
@@ -644,6 +630,7 @@ export function TeamChatDesk({
           </div>
         )}
       </section>
+    </div>
     </div>
   );
 }

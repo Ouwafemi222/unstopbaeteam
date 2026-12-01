@@ -44,6 +44,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useChatUnread } from "@/components/chat/chat-unread";
+import { useFriendRequests } from "@/components/chat/friend-requests";
 import { Button } from "@/components/ui/button";
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -250,6 +251,8 @@ export function Sidebar({
   const router = useRouter();
   const supabase = createClient();
   const { total: chatUnread } = useChatUnread(teamMemberId);
+  const { incoming } = useFriendRequests(Boolean(teamMemberId));
+  const chatAttention = chatUnread + incoming.length;
 
   const permissionsKey = permissions.join("\0");
 
@@ -332,9 +335,12 @@ export function Sidebar({
       >
         <span className="relative shrink-0">
           <Icon className={cn("h-5 w-5", isActive ? "text-white" : "text-[#7b1e3a]")} />
-          {item.href === "/team-chat" && chatUnread > 0 ? (
-            <span className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-orange px-1 text-[10px] font-bold text-white">
-              {chatUnread > 99 ? "99+" : chatUnread}
+          {item.href === "/team-chat" && chatAttention > 0 ? (
+            <span
+              className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-orange px-1 text-[10px] font-bold text-white"
+              title={incoming.length > 0 ? "Friend request" : "New messages"}
+            >
+              {chatAttention > 99 ? "99+" : chatAttention}
             </span>
           ) : null}
         </span>

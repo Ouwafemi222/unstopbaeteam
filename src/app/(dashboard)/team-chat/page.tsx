@@ -9,9 +9,14 @@ function displayName(member: { full_name: string; preferred_name?: string | null
   return member.preferred_name || member.full_name;
 }
 
-export default async function TeamChatPage() {
+export default async function TeamChatPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ open?: string }>;
+}) {
   const scope = await getUserScope();
   if (!scope) redirect("/login");
+  const params = await searchParams;
 
   const member = scope.teamMember;
   if (!member) {
@@ -114,6 +119,7 @@ export default async function TeamChatPage() {
         sponsor={sponsor}
         initialChats={initialChats}
         setupError={setupError}
+        openChatId={params.open ?? null}
       />
     </div>
   );
