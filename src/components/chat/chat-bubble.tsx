@@ -61,6 +61,7 @@ export function ChatBubble({
   onToggle,
   onReact,
   receipt = null,
+  deleted = false,
 }: {
   message: BubbleMessage;
   mine: boolean;
@@ -74,6 +75,7 @@ export function ChatBubble({
   onToggle: () => void;
   onReact: (emoji: string) => void;
   receipt?: "sent" | "online" | "seen" | null;
+  deleted?: boolean;
 }) {
   const drag = useRef<{ x: number; moved: number } | null>(null);
   const [shift, setShift] = useState(0);
@@ -123,21 +125,27 @@ export function ChatBubble({
             selected && "ring-2 ring-[#7b1e3a]"
           )}
         >
-          {replyText ? (
-            <p className={cn("mb-1 truncate rounded-lg px-2 py-1 text-xs", mine ? "bg-white/15" : "bg-[#f6e8ec] text-[#5c1228]")}>
-              {replyText}
-            </p>
-          ) : null}
-          {picture ? (
-            <>
-              <ChatPicture path={picture.path} />
-              {picture.caption ? <p className="mt-2 whitespace-pre-wrap break-words">{picture.caption}</p> : null}
-            </>
-          ) : message.body.startsWith("STICKER|https://") ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={message.body.slice("STICKER|".length)} alt="Sticker" className="h-28 w-28 object-contain" />
+          {deleted ? (
+            <p className="italic opacity-80">This message was deleted</p>
           ) : (
-            <p className="whitespace-pre-wrap break-words">{message.body}</p>
+            <>
+              {replyText ? (
+                <p className={cn("mb-1 truncate rounded-lg px-2 py-1 text-xs", mine ? "bg-white/15" : "bg-[#f6e8ec] text-[#5c1228]")}>
+                  {replyText}
+                </p>
+              ) : null}
+              {picture ? (
+                <>
+                  <ChatPicture path={picture.path} />
+                  {picture.caption ? <p className="mt-2 whitespace-pre-wrap break-words">{picture.caption}</p> : null}
+                </>
+              ) : message.body.startsWith("STICKER|https://") ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={message.body.slice("STICKER|".length)} alt="Sticker" className="h-28 w-28 object-contain" />
+              ) : (
+                <p className="whitespace-pre-wrap break-words">{message.body}</p>
+              )}
+            </>
           )}
           <span className="mt-1 flex items-center justify-end gap-1">
             {starred ? <Star className={cn("h-3 w-3", mine ? "fill-white" : "fill-[#7b1e3a] text-[#7b1e3a]")} /> : null}
@@ -152,7 +160,7 @@ export function ChatBubble({
             ) : null}
           </span>
         </div>
-        {reactions.length > 0 ? (
+        {reactions.length > 0 && !deleted ? (
           <div className={cn("mt-1 flex flex-wrap gap-1", mine ? "justify-end" : "justify-start")}>
             {reactions.map((reaction) => (
               <button

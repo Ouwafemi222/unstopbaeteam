@@ -38,6 +38,7 @@ type ChatMessage = {
   created_at: string;
   reply_to?: string | null;
   pinned_at?: string | null;
+  deleted_at?: string | null;
 };
 
 type Reaction = { message_id: string; member_id: string; emoji: string };
@@ -229,11 +230,19 @@ export function TeamChatDesk({
     async function load() {
       const rich = await supabase
         .from("team_chat_messages")
-        .select("id, sender_id, body, created_at, reply_to, pinned_at")
+        .select("id, sender_id, body, created_at, reply_to, pinned_at, deleted_at")
         .eq("chat_id", activeId)
         .order("created_at", { ascending: true })
         .limit(200);
-      const plain = rich.error
+      const mid = rich.error
+        ? await supabase
+            .from("team_chat_messages")
+            .select("id, sender_id, body, created_at, reply_to, pinned_at")
+            .eq("chat_id", activeId)
+            .order("created_at", { ascending: true })
+            .limit(200)
+        : null;
+      const plain = rich.error && mid?.error
         ? await supabase
             .from("team_chat_messages")
             .select("id, sender_id, body, created_at")
@@ -246,7 +255,8 @@ export function TeamChatDesk({
         toast.error(plain.error.message);
         return;
       }
-      setMessages(((plain ? plain.data : rich.data) ?? []) as ChatMessage[]);
+      const rows = ((plain?.data ?? mid?.data ?? rich.data) ?? []) as ChatMessage[];
+      setMessages(rows.map((row) => (row.deleted_at ? { ...row, body: "" } : row)));
       await markRead(activeId as string);
       const extras = await fetch(`/api/team-chat/actions?chatId=${activeId}`, { cache: "no-store" });
       const body = (await extras.json().catch(() => null)) as { reactions?: Reaction[]; stars?: string[]; theirReadAt?: string | null } | null;
@@ -288,8 +298,9 @@ export function TeamChatDesk({
               if (id) setMessages((prev) => prev.filter((item) => item.id !== id));
               return;
             }
-            const row = payload.new as ChatMessage;
+            const row = { ...(payload.new as ChatMessage) };
             if (!row?.id) return;
+            if (row.deleted_at) row.body = "";
             setMessages((prev) => {
               const index = prev.findIndex((item) => item.id === row.id);
               if (index === -1) return [...prev, row];
@@ -751,6 +762,7 @@ export function TeamChatDesk({
     const body = (await response.json().catch(() => ({}))) as {
       error?: string;
       deleted?: boolean;
+      deletedAt?: string;
       reported?: boolean;
       forwarded?: boolean;
       reactions?: Reaction[];
@@ -762,7 +774,10 @@ export function TeamChatDesk({
       return;
     }
     if (body.deleted) {
-      setMessages((prev) => prev.filter((item) => item.id !== payload.messageId));
+      const deletedAt = body.deletedAt ?? new Date().toISOString();
+      setMessages((prev) =>
+        prev.map((item) => (item.id === payload.messageId ? { ...item, deleted_at: deletedAt, body: "" } : item))
+      );
       return;
     }
     if (body.reported) {
@@ -789,7 +804,7 @@ export function TeamChatDesk({
   async function copyMessages(ids: string[]) {
     const text = messages
       .filter((item) => ids.includes(item.id))
-      .map((item) => messagePreview(item.body))
+      .map((item) => (item.deleted_at ? "This message was deleted" : messagePreview(item.body)))
       .join("\n");
     try {
       await navigator.clipboard.writeText(text);
@@ -1026,6 +1041,7 @@ export function TeamChatDesk({
                 messages.map((message) => {
                   const mine = message.sender_id === meId;
                   const quoted = message.reply_to ? messages.find((item) => item.id === message.reply_to) : null;
+                  const replyText = quoted ? (quoted.deleted_at ? "This message was deleted" : messagePreview(quoted.body)) : null;
                   const grouped = new Map<string, { emoji: string; count: number; mine: boolean }>();
                   for (const reaction of reactions.filter((item) => item.message_id === message.id)) {
                     const current = grouped.get(reaction.emoji) ?? { emoji: reaction.emoji, count: 0, mine: false };
@@ -1046,12 +1062,13 @@ export function TeamChatDesk({
                       key={message.id}
                       message={message}
                       mine={mine}
-                      replyText={quoted ? messagePreview(quoted.body) : null}
+                      replyText={replyText}
                       reactions={[...grouped.values()]}
                       starred={starred.includes(message.id)}
                       selecting={selecting}
                       selected={selectedIds.includes(message.id)}
                       receipt={receipt}
+                      deleted={Boolean(message.deleted_at)}
                       onReply={() => {
                         setReplyTarget(message);
                         setMenu(null);

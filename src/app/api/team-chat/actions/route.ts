@@ -139,9 +139,13 @@ export async function POST(request: Request) {
     if (write.error) return NextResponse.json({ error: write.error.message }, { status: 500 });
   } else if (action === "delete") {
     if (message.sender_id !== me.id) return NextResponse.json({ error: "You can delete your own messages" }, { status: 403 });
-    const write = await me.admin.from("team_chat_messages").delete().eq("id", messageId);
+    const deletedAt = new Date().toISOString();
+    const write = await me.admin.from("team_chat_messages").update({ deleted_at: deletedAt }).eq("id", messageId);
+    if (missingSchema(write.error)) {
+      return NextResponse.json({ error: "Run the chat oversight SQL so a deleted message stays on record." }, { status: 400 });
+    }
     if (write.error) return NextResponse.json({ error: write.error.message }, { status: 500 });
-    return NextResponse.json({ deleted: true });
+    return NextResponse.json({ deleted: true, deletedAt });
   } else if (action === "report") {
     const write = await me.admin.from("team_chat_reports").insert({ message_id: messageId, reporter_id: me.id });
     if (missingSchema(write.error)) return NextResponse.json({ error: SETUP }, { status: 400 });
@@ -153,6 +157,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Choose a chat to forward to" }, { status: 400 });
     }
     let body = message.body as string;
+    const removed = await me.admin.from("team_chat_messages").select("deleted_at").eq("id", messageId).maybeSingle();
+    if (!missingSchema(removed.error) && removed.data?.deleted_at) {
+      return NextResponse.json({ error: "That message was deleted" }, { status: 400 });
+    }
     if (body.startsWith("IMAGE|")) {
       const rest = body.slice("IMAGE|".length);
       const breakAt = rest.indexOf("\n");

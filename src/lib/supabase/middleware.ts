@@ -5,6 +5,7 @@ const ADMIN_ONLY_PREFIXES = [
   "/team-members",
   "/accounts",
   "/messages",
+  "/chat-oversight",
   "/emails",
   "/import",
   "/users",
