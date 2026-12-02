@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
+import { announceMessage } from "@/components/chat/chat-alert";
 
 type Counts = Record<string, number>;
 
@@ -82,7 +83,11 @@ function start(meId: string) {
       .on(
         "postgres_changes",
         { event: "INSERT", schema: "public", table: "team_chat_messages" },
-        () => {
+        (payload) => {
+          const row = payload.new as { sender_id?: string; body?: string };
+          if (row?.sender_id && row.sender_id !== meId && typeof row.body === "string") {
+            announceMessage(row.body);
+          }
           void refresh(meId);
         }
       )

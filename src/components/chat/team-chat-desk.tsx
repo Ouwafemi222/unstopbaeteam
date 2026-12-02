@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ImageIcon, ImagePlus, Loader2, Lock, MessageCircle, Smile, Sticker, X } from "lucide-react";
+import { CheckSquare, Copy, Flag, Forward, ImageIcon, ImagePlus, Loader2, Lock, MessageCircle, Pin, Reply, Smile, Star, Sticker, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { RelativeTime } from "@/components/shared/relative-time";
 import { useChatUnread } from "@/components/chat/chat-unread";
+import { armMessageAlerts, messagePreview } from "@/components/chat/chat-alert";
+import { ChatBubble } from "@/components/chat/chat-bubble";
 import { acceptFriendRequest, rememberOutgoing, useFriendRequests } from "@/components/chat/friend-requests";
 import { OnlineDot, rememberSeen, useLastSeen, useOnlineMembers } from "@/components/chat/team-presence";
 import { cn } from "@/lib/utils";
@@ -34,7 +36,13 @@ type ChatMessage = {
   sender_id: string;
   body: string;
   created_at: string;
+  reply_to?: string | null;
+  pinned_at?: string | null;
 };
+
+type Reaction = { message_id: string; member_id: string; emoji: string };
+
+const QUICK_REACT = ["👍", "❤️", "😂", "😮", "😢", "🙏"];
 
 function orderedPair(left: string, right: string) {
   return left < right
@@ -161,6 +169,13 @@ export function TeamChatDesk({
   const [wallpaperBusy, setWallpaperBusy] = useState(false);
   const [otherTyping, setOtherTyping] = useState(false);
   const [pendingImage, setPendingImage] = useState<{ file: File; preview: string } | null>(null);
+  const [replyTarget, setReplyTarget] = useState<ChatMessage | null>(null);
+  const [menu, setMenu] = useState<{ x: number; y: number; messageId: string; more: boolean } | null>(null);
+  const [selecting, setSelecting] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [reactions, setReactions] = useState<Reaction[]>([]);
+  const [starred, setStarred] = useState<string[]>([]);
+  const [forwardId, setForwardId] = useState<string | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const wallpaperInput = useRef<HTMLInputElement>(null);
@@ -173,10 +188,21 @@ export function TeamChatDesk({
   const friends = chats.filter((chat) => !directIds.has(chat.otherId));
 
   useEffect(() => {
+    armMessageAlerts();
+  }, []);
+
+  useEffect(() => {
     setPendingImage((current) => {
       if (current) URL.revokeObjectURL(current.preview);
       return null;
     });
+    setReplyTarget(null);
+    setMenu(null);
+    setSelecting(false);
+    setSelectedIds([]);
+    setForwardId(null);
+    setReactions([]);
+    setStarred([]);
   }, [activeId]);
 
   async function markRead(chatId: string) {
@@ -195,22 +221,46 @@ export function TeamChatDesk({
     let cancelled = false;
 
     async function load() {
-      const { data, error } = await supabase
+      const rich = await supabase
         .from("team_chat_messages")
-        .select("id, sender_id, body, created_at")
+        .select("id, sender_id, body, created_at, reply_to, pinned_at")
         .eq("chat_id", activeId)
         .order("created_at", { ascending: true })
         .limit(200);
+      const plain = rich.error
+        ? await supabase
+            .from("team_chat_messages")
+            .select("id, sender_id, body, created_at")
+            .eq("chat_id", activeId)
+            .order("created_at", { ascending: true })
+            .limit(200)
+        : null;
       if (cancelled) return;
-      if (error) {
-        toast.error(error.message);
+      if (plain?.error) {
+        toast.error(plain.error.message);
         return;
       }
-      setMessages((data ?? []) as ChatMessage[]);
+      setMessages(((plain ? plain.data : rich.data) ?? []) as ChatMessage[]);
       await markRead(activeId as string);
+      const extras = await fetch(`/api/team-chat/actions?chatId=${activeId}`, { cache: "no-store" });
+      const body = (await extras.json().catch(() => null)) as { reactions?: Reaction[]; stars?: string[] } | null;
+      if (cancelled || !body) return;
+      setReactions(body.reactions ?? []);
+      setStarred(body.stars ?? []);
     }
 
     load();
+    const timer = window.setInterval(() => {
+      void fetch(`/api/team-chat/actions?chatId=${activeId}`, { cache: "no-store" })
+        .then((response) => response.json())
+        .then((body: { reactions?: Reaction[]; stars?: string[] }) => {
+          if (cancelled) return;
+          if (!body) return;
+          setReactions(body.reactions ?? []);
+          setStarred(body.stars ?? []);
+        })
+        .catch(() => {});
+    }, 12000);
 
     let channel: ReturnType<typeof supabase.channel> | null = null;
     try {
@@ -219,16 +269,41 @@ export function TeamChatDesk({
         .on(
           "postgres_changes",
           {
-            event: "INSERT",
+            event: "*",
             schema: "public",
             table: "team_chat_messages",
             filter: `chat_id=eq.${activeId}`,
           },
           (payload) => {
+            if (payload.eventType === "DELETE") {
+              const id = (payload.old as { id?: string }).id;
+              if (id) setMessages((prev) => prev.filter((item) => item.id !== id));
+              return;
+            }
             const row = payload.new as ChatMessage;
             if (!row?.id) return;
-            setMessages((prev) => (prev.some((item) => item.id === row.id) ? prev : [...prev, row]));
-            if (row.sender_id !== meId) void markRead(activeId);
+            setMessages((prev) => {
+              const index = prev.findIndex((item) => item.id === row.id);
+              if (index === -1) return [...prev, row];
+              const next = [...prev];
+              next[index] = { ...next[index], ...row };
+              return next;
+            });
+            if (payload.eventType === "INSERT" && row.sender_id !== meId) void markRead(activeId);
+          }
+        )
+        .on(
+          "postgres_changes",
+          { event: "*", schema: "public", table: "team_chat_reactions" },
+          () => {
+            void fetch(`/api/team-chat/actions?chatId=${activeId}`, { cache: "no-store" })
+              .then((response) => response.json())
+              .then((body: { reactions?: Reaction[]; stars?: string[] }) => {
+                if (cancelled) return;
+                setReactions(body.reactions ?? []);
+                setStarred(body.stars ?? []);
+              })
+              .catch(() => {});
           }
         )
         .subscribe();
@@ -238,6 +313,7 @@ export function TeamChatDesk({
 
     return () => {
       cancelled = true;
+      window.clearInterval(timer);
       if (channel) void supabase.removeChannel(channel);
     };
   }, [activeId, meId, supabase]);
@@ -490,24 +566,42 @@ export function TeamChatDesk({
       body = note ? `IMAGE|${saved.path}\n${note}` : `IMAGE|${saved.path}`;
     }
 
-    const { data, error } = await supabase
-      .from("team_chat_messages")
-      .insert({ chat_id: activeId, sender_id: meId, body })
-      .select("id, sender_id, body, created_at")
-      .single();
+    const sent = await postChat(body);
     setSending(false);
-    if (error || !data) {
-      toast.error(error?.message || "Could not send that message");
-      return;
-    }
+    if (!sent) return;
     setDraft("");
     setEmojiOpen(false);
+    setReplyTarget(null);
     setPendingImage((current) => {
       if (current) URL.revokeObjectURL(current.preview);
       return null;
     });
-    const row = data as ChatMessage;
+  }
+
+  async function postChat(body: string) {
+    if (!activeId) return false;
+    const replyId = replyTarget?.id ?? null;
+    const base = { chat_id: activeId, sender_id: meId, body };
+    const withReply = replyId ? { ...base, reply_to: replyId } : base;
+    let result = await supabase
+      .from("team_chat_messages")
+      .insert(withReply)
+      .select("id, sender_id, body, created_at, reply_to, pinned_at")
+      .single();
+    if (result.error && /reply_to|pinned_at|schema cache/i.test(result.error.message)) {
+      if (replyId) {
+        toast.error("Run the new chat menu SQL so a reply can stay attached. The message was sent on its own.");
+      }
+      result = await supabase.from("team_chat_messages").insert(base).select("id, sender_id, body, created_at").single();
+    }
+    if (result.error || !result.data) {
+      toast.error(result.error?.message || "Could not send that message");
+      return false;
+    }
+    const row = result.data as ChatMessage;
     setMessages((prev) => (prev.some((item) => item.id === row.id) ? prev : [...prev, row]));
+    setReplyTarget(null);
+    return true;
   }
 
   function stagePicture(file: File) {
@@ -615,25 +709,77 @@ export function TeamChatDesk({
     if (!activeId || sending) return;
     if (!sticker.url.startsWith("https://")) return;
     setSending(true);
-    const { data, error } = await supabase
-      .from("team_chat_messages")
-      .insert({ chat_id: activeId, sender_id: meId, body: `STICKER|${sticker.url}` })
-      .select("id, sender_id, body, created_at")
-      .single();
+    const sent = await postChat(`STICKER|${sticker.url}`);
     setSending(false);
-    if (error || !data) {
-      toast.error(error?.message || "Could not send that sticker");
-      return;
-    }
+    if (!sent) return;
     void fetch("/api/team-chat/stickers", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ stickerId: sticker.id, q: stickerQuery.trim() }),
     });
     setStickerOpen(false);
-    const row = data as ChatMessage;
-    setMessages((prev) => (prev.some((item) => item.id === row.id) ? prev : [...prev, row]));
   }
+
+  async function runAction(payload: { action: string; messageId: string; emoji?: string; chatId?: string }) {
+    const response = await fetch("/api/team-chat/actions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const body = (await response.json().catch(() => ({}))) as {
+      error?: string;
+      deleted?: boolean;
+      reported?: boolean;
+      forwarded?: boolean;
+      reactions?: Reaction[];
+      stars?: string[];
+      pinned?: { id: string; pinned_at: string | null } | null;
+    };
+    if (!response.ok) {
+      toast.error(body.error || "That could not be done");
+      return;
+    }
+    if (body.deleted) {
+      setMessages((prev) => prev.filter((item) => item.id !== payload.messageId));
+      return;
+    }
+    if (body.reported) {
+      toast.success("Report sent");
+      return;
+    }
+    if (body.forwarded) {
+      toast.success("Forwarded");
+      return;
+    }
+    if (body.reactions) setReactions(body.reactions);
+    if (body.stars) setStarred(body.stars);
+    if (body.pinned) {
+      setMessages((prev) =>
+        prev.map((item) => (item.id === body.pinned?.id ? { ...item, pinned_at: body.pinned?.pinned_at ?? null } : item))
+      );
+    }
+  }
+
+  function toggleSelected(id: string) {
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
+  }
+
+  async function copyMessages(ids: string[]) {
+    const text = messages
+      .filter((item) => ids.includes(item.id))
+      .map((item) => messagePreview(item.body))
+      .join("\n");
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.success("Copied");
+    } catch {
+      toast.error("Could not copy that");
+    }
+  }
+
+  const menuMessage = messages.find((item) => item.id === menu?.messageId) ?? null;
+  const forwardMessage = messages.find((item) => item.id === forwardId) ?? null;
+  const pinned = messages.filter((item) => item.pinned_at);
 
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col gap-3 overflow-hidden">
@@ -834,6 +980,16 @@ export function TeamChatDesk({
               className="absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-contain"
             >
               <div className="flex min-h-full flex-col justify-end gap-3 px-4 py-4">
+              {pinned.length > 0 ? (
+                <div className="sticky top-0 z-10 space-y-1 rounded-xl bg-white/90 p-2 text-xs text-[#5c1228]">
+                  {pinned.map((item) => (
+                    <p key={item.id} className="flex items-center gap-1 truncate">
+                      <Pin className="h-3 w-3 shrink-0" />
+                      {messagePreview(item.body)}
+                    </p>
+                  ))}
+                </div>
+              ) : null}
               {messages.length === 0 ? (
                 <p className="py-6 text-center text-sm text-neutral-500">
                   This space is open. Send the first message to {active.otherName}.
@@ -841,34 +997,33 @@ export function TeamChatDesk({
               ) : (
                 messages.map((message) => {
                   const mine = message.sender_id === meId;
-                  const picture = pictureParts(message.body);
+                  const quoted = message.reply_to ? messages.find((item) => item.id === message.reply_to) : null;
+                  const grouped = new Map<string, { emoji: string; count: number; mine: boolean }>();
+                  for (const reaction of reactions.filter((item) => item.message_id === message.id)) {
+                    const current = grouped.get(reaction.emoji) ?? { emoji: reaction.emoji, count: 0, mine: false };
+                    current.count += 1;
+                    if (reaction.member_id === meId) current.mine = true;
+                    grouped.set(reaction.emoji, current);
+                  }
                   return (
-                    <div key={message.id} className={cn("flex min-w-0", mine ? "justify-end" : "justify-start")}>
-                      <div
-                        className={cn(
-                          "max-w-[80%] min-w-0 overflow-hidden rounded-2xl px-3 py-2 text-sm",
-                          mine ? "bg-[#7b1e3a] text-white" : "border border-neutral-200 bg-white text-neutral-800"
-                        )}
-                      >
-                        {picture ? (
-                          <>
-                            <ChatPicture path={picture.path} />
-                            {picture.caption ? (
-                              <p className="mt-2 whitespace-pre-wrap break-words">{picture.caption}</p>
-                            ) : null}
-                          </>
-                        ) : message.body.startsWith("STICKER|https://") ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={message.body.slice("STICKER|".length)} alt="Sticker" className="h-28 w-28 object-contain" />
-                        ) : (
-                          <p className="whitespace-pre-wrap break-words">{message.body}</p>
-                        )}
-                        <RelativeTime
-                          iso={message.created_at}
-                          className={cn("mt-1 block text-[11px]", mine ? "text-rose-100" : "text-neutral-400")}
-                        />
-                      </div>
-                    </div>
+                    <ChatBubble
+                      key={message.id}
+                      message={message}
+                      mine={mine}
+                      replyText={quoted ? messagePreview(quoted.body) : null}
+                      reactions={[...grouped.values()]}
+                      starred={starred.includes(message.id)}
+                      selecting={selecting}
+                      selected={selectedIds.includes(message.id)}
+                      onReply={() => {
+                        setReplyTarget(message);
+                        setMenu(null);
+                        inputRef.current?.focus();
+                      }}
+                      onMenu={(x, y) => setMenu({ x, y, messageId: message.id, more: false })}
+                      onToggle={() => toggleSelected(message.id)}
+                      onReact={(emoji) => void runAction({ action: "react", messageId: message.id, emoji })}
+                    />
                   );
                 })
               )}
@@ -876,6 +1031,49 @@ export function TeamChatDesk({
             </div>
             </div>
             <form onSubmit={sendMessage} onPaste={pastePicture} className="shrink-0 border-t border-neutral-100 p-3">
+              {selecting ? (
+                <div className="mb-2 flex items-center justify-between gap-2 text-sm">
+                  <span className="font-semibold text-[#5c1228]">{selectedIds.length} selected</span>
+                  <div className="flex gap-2">
+                    <Button type="button" size="sm" variant="outline" onClick={() => void copyMessages(selectedIds)}>
+                      Copy
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => {
+                        for (const id of selectedIds) {
+                          const row = messages.find((item) => item.id === id);
+                          if (row?.sender_id === meId) void runAction({ action: "delete", messageId: id });
+                        }
+                        setSelecting(false);
+                        setSelectedIds([]);
+                      }}
+                    >
+                      Delete
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        setSelecting(false);
+                        setSelectedIds([]);
+                      }}
+                    >
+                      Cancel
+                    </Button>
+                  </div>
+                </div>
+              ) : null}
+              {replyTarget ? (
+                <div className="mb-2 flex items-center justify-between gap-2 rounded-xl bg-[#f6e8ec] px-3 py-2 text-xs text-[#5c1228]">
+                  <p className="min-w-0 truncate">Replying to {messagePreview(replyTarget.body)}</p>
+                  <button type="button" onClick={() => setReplyTarget(null)} aria-label="Cancel reply">
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              ) : null}
               {stickerOpen ? (
                 <div className="mb-2 rounded-2xl bg-[#f6e8ec] p-2">
                   <div className="flex gap-2">
@@ -1016,6 +1214,121 @@ export function TeamChatDesk({
           </div>
         )}
       </section>
+      {menu && menuMessage ? (
+        <button type="button" className="fixed inset-0 z-40 cursor-default" aria-label="Close menu" onClick={() => setMenu(null)} />
+      ) : null}
+      {menu && menuMessage ? (
+        <div
+          className="fixed z-50 w-56 overflow-hidden rounded-2xl border border-neutral-200 bg-white py-1 shadow-xl"
+          style={{ left: Math.min(menu.x, window.innerWidth - 240), top: Math.min(menu.y, window.innerHeight - 360) }}
+        >
+          <div className="flex items-center justify-between gap-1 border-b border-neutral-100 px-2 py-1.5">
+            {QUICK_REACT.map((emoji) => (
+              <button
+                key={emoji}
+                type="button"
+                className="rounded-full px-1 text-lg hover:bg-[#f6e8ec]"
+                onClick={() => {
+                  void runAction({ action: "react", messageId: menuMessage.id, emoji });
+                  setMenu(null);
+                }}
+              >
+                {emoji}
+              </button>
+            ))}
+            <button
+              type="button"
+              className="rounded-full px-1 text-sm font-bold text-neutral-500"
+              onClick={() => setMenu({ ...menu, more: !menu.more })}
+              aria-label="More reactions"
+            >
+              +
+            </button>
+          </div>
+          {menu.more ? (
+            <div className="grid grid-cols-8 gap-1 border-b border-neutral-100 p-2">
+              {EMOJIS.map((emoji) => (
+                <button
+                  key={emoji}
+                  type="button"
+                  className="rounded py-0.5 text-lg hover:bg-[#f6e8ec]"
+                  onClick={() => {
+                    void runAction({ action: "react", messageId: menuMessage.id, emoji });
+                    setMenu(null);
+                  }}
+                >
+                  {emoji}
+                </button>
+              ))}
+            </div>
+          ) : null}
+          {(
+            [
+              { label: "Reply", icon: Reply, run: () => setReplyTarget(menuMessage) },
+              { label: "Copy", icon: Copy, run: () => void copyMessages([menuMessage.id]) },
+              { label: "Forward", icon: Forward, run: () => setForwardId(menuMessage.id) },
+              { label: menuMessage.pinned_at ? "Unpin" : "Pin", icon: Pin, run: () => void runAction({ action: "pin", messageId: menuMessage.id }) },
+              { label: starred.includes(menuMessage.id) ? "Unstar" : "Star", icon: Star, run: () => void runAction({ action: "star", messageId: menuMessage.id }) },
+              {
+                label: "Select",
+                icon: CheckSquare,
+                run: () => {
+                  setSelecting(true);
+                  setSelectedIds([menuMessage.id]);
+                },
+              },
+              { label: "Report", icon: Flag, run: () => void runAction({ action: "report", messageId: menuMessage.id }) },
+              ...(menuMessage.sender_id === meId
+                ? [{ label: "Delete", icon: Trash2, run: () => void runAction({ action: "delete", messageId: menuMessage.id }) }]
+                : []),
+            ] as { label: string; icon: typeof Reply; run: () => void }[]
+          ).map((item) => (
+            <button
+              key={item.label}
+              type="button"
+              className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-neutral-800 hover:bg-[#f6e8ec]"
+              onClick={() => {
+                item.run();
+                setMenu(null);
+              }}
+            >
+              <item.icon className="h-4 w-4" />
+              {item.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {forwardMessage ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4">
+          <div className="w-full max-w-sm rounded-2xl bg-white p-4 shadow-xl">
+            <p className="font-semibold text-neutral-900">Forward to</p>
+            <ul className="mt-3 max-h-64 space-y-2 overflow-y-auto">
+              {chats
+                .filter((chat) => chat.id !== activeId)
+                .map((chat) => (
+                  <li key={chat.id}>
+                    <button
+                      type="button"
+                      className="w-full rounded-xl border border-neutral-200 px-3 py-2 text-left text-sm font-semibold hover:border-[#7b1e3a]"
+                      onClick={() => {
+                        void runAction({ action: "forward", messageId: forwardMessage.id, chatId: chat.id });
+                        setForwardId(null);
+                      }}
+                    >
+                      {chat.otherName}
+                    </button>
+                  </li>
+                ))}
+            </ul>
+            {chats.filter((chat) => chat.id !== activeId).length === 0 ? (
+              <p className="mt-3 text-sm text-neutral-500">Open another chat first, then you can forward into it.</p>
+            ) : null}
+            <Button type="button" variant="outline" className="mt-3" onClick={() => setForwardId(null)}>
+              Cancel
+            </Button>
+          </div>
+        </div>
+      ) : null}
     </div>
     </div>
   );
