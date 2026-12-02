@@ -60,9 +60,15 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Open the chat first" }, { status: 403 });
   }
   const loaded = await extras(me.admin, me.id, chatId);
-  if (missingSchema(loaded.error)) return NextResponse.json({ reactions: [], stars: [], ready: false });
+  const { data: chat } = await me.admin.from("team_chats").select("member_a, member_b").eq("id", chatId).maybeSingle();
+  const otherId = chat ? (chat.member_a === me.id ? chat.member_b : chat.member_a) : null;
+  const read = otherId
+    ? await me.admin.from("team_chat_reads").select("last_read_at").eq("chat_id", chatId).eq("member_id", otherId).maybeSingle()
+    : { data: null };
+  const theirReadAt = (read.data?.last_read_at as string | undefined) ?? null;
+  if (missingSchema(loaded.error)) return NextResponse.json({ reactions: [], stars: [], ready: false, theirReadAt });
   if (loaded.error) return NextResponse.json({ error: loaded.error.message }, { status: 500 });
-  return NextResponse.json({ reactions: loaded.reactions, stars: loaded.stars, ready: true });
+  return NextResponse.json({ reactions: loaded.reactions, stars: loaded.stars, ready: true, theirReadAt });
 }
 
 export async function POST(request: Request) {

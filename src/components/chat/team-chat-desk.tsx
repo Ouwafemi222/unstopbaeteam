@@ -175,6 +175,7 @@ export function TeamChatDesk({
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [reactions, setReactions] = useState<Reaction[]>([]);
   const [starred, setStarred] = useState<string[]>([]);
+  const [theirReadAt, setTheirReadAt] = useState<string | null>(null);
   const [forwardId, setForwardId] = useState<string | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -203,6 +204,7 @@ export function TeamChatDesk({
     setForwardId(null);
     setReactions([]);
     setStarred([]);
+    setTheirReadAt(null);
   }, [activeId]);
 
   async function markRead(chatId: string) {
@@ -210,7 +212,11 @@ export function TeamChatDesk({
       { chat_id: chatId, member_id: meId, last_read_at: new Date().toISOString() },
       { onConflict: "chat_id,member_id" }
     );
-    if (!error) window.dispatchEvent(new Event("team-chat-read"));
+    if (!error) {
+      window.dispatchEvent(new Event("team-chat-read"));
+      const at = new Date().toISOString();
+      void typingChannel.current?.send({ type: "broadcast", event: "read", payload: { memberId: meId, at } });
+    }
   }
 
   useEffect(() => {
@@ -243,21 +249,23 @@ export function TeamChatDesk({
       setMessages(((plain ? plain.data : rich.data) ?? []) as ChatMessage[]);
       await markRead(activeId as string);
       const extras = await fetch(`/api/team-chat/actions?chatId=${activeId}`, { cache: "no-store" });
-      const body = (await extras.json().catch(() => null)) as { reactions?: Reaction[]; stars?: string[] } | null;
+      const body = (await extras.json().catch(() => null)) as { reactions?: Reaction[]; stars?: string[]; theirReadAt?: string | null } | null;
       if (cancelled || !body) return;
       setReactions(body.reactions ?? []);
       setStarred(body.stars ?? []);
+      setTheirReadAt(body.theirReadAt ?? null);
     }
 
     load();
     const timer = window.setInterval(() => {
       void fetch(`/api/team-chat/actions?chatId=${activeId}`, { cache: "no-store" })
         .then((response) => response.json())
-        .then((body: { reactions?: Reaction[]; stars?: string[] }) => {
+        .then((body: { reactions?: Reaction[]; stars?: string[]; theirReadAt?: string | null }) => {
           if (cancelled) return;
           if (!body) return;
           setReactions(body.reactions ?? []);
           setStarred(body.stars ?? []);
+          setTheirReadAt(body.theirReadAt ?? null);
         })
         .catch(() => {});
     }, 12000);
@@ -298,10 +306,11 @@ export function TeamChatDesk({
           () => {
             void fetch(`/api/team-chat/actions?chatId=${activeId}`, { cache: "no-store" })
               .then((response) => response.json())
-              .then((body: { reactions?: Reaction[]; stars?: string[] }) => {
+              .then((body: { reactions?: Reaction[]; stars?: string[]; theirReadAt?: string | null }) => {
                 if (cancelled) return;
                 setReactions(body.reactions ?? []);
                 setStarred(body.stars ?? []);
+                setTheirReadAt(body.theirReadAt ?? null);
               })
               .catch(() => {});
           }
@@ -420,6 +429,15 @@ export function TeamChatDesk({
             setTheirWallpaper((current) => keepWallpaper(current, body.theirs ?? null));
           })
           .catch(() => {});
+      });
+      channel.on("broadcast", { event: "read" }, ({ payload }) => {
+        const who = typeof payload?.memberId === "string" ? payload.memberId : "";
+        const at = typeof payload?.at === "string" ? payload.at : "";
+        if (!who || who === meId || !at) return;
+        setTheirReadAt((current) => {
+          if (!current) return at;
+          return new Date(at).getTime() >= new Date(current).getTime() ? at : current;
+        });
       });
       channel.on("broadcast", { event: "typing" }, ({ payload }) => {
         const who = typeof payload?.memberId === "string" ? payload.memberId : "";
@@ -1015,6 +1033,14 @@ export function TeamChatDesk({
                     if (reaction.member_id === meId) current.mine = true;
                     grouped.set(reaction.emoji, current);
                   }
+                  const seenAt = theirReadAt ? new Date(theirReadAt).getTime() : 0;
+                  const receipt = !mine
+                    ? null
+                    : seenAt >= new Date(message.created_at).getTime()
+                      ? "seen"
+                      : online.has(active.otherId)
+                        ? "online"
+                        : "sent";
                   return (
                     <ChatBubble
                       key={message.id}
@@ -1025,6 +1051,7 @@ export function TeamChatDesk({
                       starred={starred.includes(message.id)}
                       selecting={selecting}
                       selected={selectedIds.includes(message.id)}
+                      receipt={receipt}
                       onReply={() => {
                         setReplyTarget(message);
                         setMenu(null);

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Reply, Star } from "lucide-react";
+import { Check, CheckCheck, Reply, Star } from "lucide-react";
 import { RelativeTime } from "@/components/shared/relative-time";
 import { cn } from "@/lib/utils";
 
@@ -60,6 +60,7 @@ export function ChatBubble({
   onMenu,
   onToggle,
   onReact,
+  receipt = null,
 }: {
   message: BubbleMessage;
   mine: boolean;
@@ -72,6 +73,7 @@ export function ChatBubble({
   onMenu: (x: number, y: number) => void;
   onToggle: () => void;
   onReact: (emoji: string) => void;
+  receipt?: "sent" | "online" | "seen" | null;
 }) {
   const drag = useRef<{ x: number; moved: number } | null>(null);
   const [shift, setShift] = useState(0);
@@ -137,9 +139,17 @@ export function ChatBubble({
           ) : (
             <p className="whitespace-pre-wrap break-words">{message.body}</p>
           )}
-          <span className="mt-1 flex items-center gap-1">
+          <span className="mt-1 flex items-center justify-end gap-1">
             {starred ? <Star className={cn("h-3 w-3", mine ? "fill-white" : "fill-[#7b1e3a] text-[#7b1e3a]")} /> : null}
             <RelativeTime iso={message.created_at} className={cn("block text-[11px]", mine ? "text-rose-100" : "text-neutral-400")} />
+            {receipt ? (
+              <span
+                className={cn("inline-flex", receipt === "seen" ? "text-[#4ade80]" : mine ? "text-rose-100" : "text-neutral-400")}
+                aria-label={receipt === "seen" ? "Seen" : receipt === "online" ? "Delivered" : "Sent"}
+              >
+                {receipt === "sent" ? <Check className="h-3.5 w-3.5" /> : <CheckCheck className="h-3.5 w-3.5" />}
+              </span>
+            ) : null}
           </span>
         </div>
         {reactions.length > 0 ? (
