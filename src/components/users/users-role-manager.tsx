@@ -42,9 +42,10 @@ interface UsersRoleManagerProps {
   userRoles: UserRoleRow[];
   teamMembers: LinkedMember[];
   canManage: boolean;
+  isSuperAdmin?: boolean;
 }
 
-export function UsersRoleManager({ profiles, roles, userRoles, teamMembers, canManage }: UsersRoleManagerProps) {
+export function UsersRoleManager({ profiles, roles, userRoles, teamMembers, canManage, isSuperAdmin = false }: UsersRoleManagerProps) {
   const [selectedUserId, setSelectedUserId] = useState("");
   const [selectedRoleId, setSelectedRoleId] = useState("");
   const [query, setQuery] = useState("");
@@ -232,6 +233,9 @@ export function UsersRoleManager({ profiles, roles, userRoles, teamMembers, canM
                   </td>
                   {canManage && (
                     <td className="p-3">
+                      {userRoleList.some((row) => row.role?.slug === "super_admin") && !isSuperAdmin ? (
+                        <span className="text-xs font-semibold text-[#7b1e3a]">Super admin role is locked</span>
+                      ) : (
                       <div className="flex items-center gap-2">
                         <Select
                           value={current?.role_id ?? ""}
@@ -248,6 +252,7 @@ export function UsersRoleManager({ profiles, roles, userRoles, teamMembers, canM
                         </Select>
                         {busyUserId === profile.id && <Loader2 className="h-4 w-4 animate-spin text-[#7b1e3a]" />}
                       </div>
+                      )}
                     </td>
                   )}
                 </tr>

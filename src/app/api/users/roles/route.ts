@@ -29,18 +29,26 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Missing userId, roleId, or action" }, { status: 400 });
   }
 
-  // Never let non-super-admins touch a super admin account or assign the super_admin role
-  if (!isAdmin) {
-    const { data: targetIsSuper } = await supabase.rpc("user_has_super_admin_role", {
-      target_user_id: userId,
-    });
-    if (targetIsSuper) {
-      return NextResponse.json({ error: "Cannot manage the Super Admin account" }, { status: 403 });
-    }
-    const { data: targetRole } = await supabase.from("roles").select("slug").eq("id", roleId).single();
-    if (targetRole?.slug === "super_admin") {
-      return NextResponse.json({ error: "Cannot assign Super Admin role" }, { status: 403 });
-    }
+  const admin = (await import("@/lib/supabase/admin")).createAdminClient();
+  const db = admin ?? supabase;
+
+  const { data: roleRow } = await db.from("roles").select("slug, name").eq("id", roleId).maybeSingle();
+  const roleSlug = roleRow?.slug as string | undefined;
+
+  const { data: targetRoles } = await db.from("user_roles").select("role:roles(slug)").eq("user_id", userId);
+  const targetIsSuper = ((targetRoles ?? []) as { role: { slug: string } | { slug: string }[] | null }[]).some((row) => {
+    const role = Array.isArray(row.role) ? row.role[0] : row.role;
+    return role?.slug === "super_admin";
+  });
+
+  if (roleSlug === "super_admin" && action === "remove") {
+    return NextResponse.json({ error: "The super admin role is the last authority and cannot be removed" }, { status: 403 });
+  }
+  if (targetIsSuper && !isAdmin) {
+    return NextResponse.json({ error: "The super admin role cannot be changed" }, { status: 403 });
+  }
+  if (roleSlug === "super_admin" && !isAdmin) {
+    return NextResponse.json({ error: "Cannot assign Super Admin role" }, { status: 403 });
   }
 
   if (action === "assign") {

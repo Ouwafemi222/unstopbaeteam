@@ -44,6 +44,8 @@ function passwordResetRedirectUrl() {
 export default function ProfilePage() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [email, setEmail] = useState<string | null>(null);
+  const [nextEmail, setNextEmail] = useState("");
+  const [savingEmail, setSavingEmail] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [avatarUploading, setAvatarUploading] = useState(false);
@@ -70,6 +72,7 @@ export default function ProfilePage() {
       } = await supabase.auth.getUser();
       if (user) {
         setEmail(user.email ?? null);
+        setNextEmail(user.email ?? "");
         const [{ data }, { data: roles }, { data: member }] = await Promise.all([
           supabase.from("profiles").select("*").eq("id", user.id).single(),
           supabase.from("user_roles").select("role:roles(slug)").eq("user_id", user.id),
@@ -443,14 +446,39 @@ export default function ProfilePage() {
               <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-400" />
               <Input
                 id="account_email"
-                value={email ?? ""}
-                readOnly
-                className="pl-9 bg-neutral-50"
+                type="email"
+                value={nextEmail}
+                onChange={(event) => setNextEmail(event.target.value)}
+                className="pl-9"
               />
             </div>
             <p className="text-xs text-neutral-400">
-              The password change link is sent only to this email.
+              Changing this email keeps the same login and the same role. Sign in with the new email next time.
             </p>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={savingEmail || !nextEmail.trim() || nextEmail.trim().toLowerCase() === (email ?? "").toLowerCase()}
+              onClick={async () => {
+                setSavingEmail(true);
+                const response = await fetch("/api/account/email", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ email: nextEmail.trim() }),
+                });
+                const result = (await response.json().catch(() => ({}))) as { error?: string; email?: string; message?: string };
+                setSavingEmail(false);
+                if (!response.ok) {
+                  toast.error(result.error || "Could not change that email");
+                  return;
+                }
+                setEmail(result.email ?? nextEmail.trim());
+                toast.success(result.message || "Email updated");
+              }}
+            >
+              {savingEmail ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+              Save email
+            </Button>
           </div>
 
           {resetSent ? (

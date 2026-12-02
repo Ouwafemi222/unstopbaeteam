@@ -53,7 +53,24 @@ export function TeamMemberForm({ mode, member }: TeamMemberFormProps) {
     } else if (member) {
       const { error } = await supabase.from("team_members").update(payload).eq("id", member.id);
       if (error) { toast.error(error.message); setLoading(false); return; }
-      toast.success("Team member updated");
+      const nextEmail = (payload.email ?? "").trim().toLowerCase();
+      const previousEmail = (member.email ?? "").trim().toLowerCase();
+      if (member.user_id && nextEmail && nextEmail !== previousEmail) {
+        const response = await fetch("/api/account/email", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: nextEmail, memberId: member.id }),
+        });
+        const result = (await response.json().catch(() => ({}))) as { error?: string; message?: string };
+        if (!response.ok) {
+          toast.error(result.error || "The profile was saved, but the login email did not change");
+          setLoading(false);
+          return;
+        }
+        toast.success(result.message || "Email updated. The role stayed on this account.");
+      } else {
+        toast.success("Team member updated");
+      }
       router.push(`/team-members/${member.id}`);
     }
     setLoading(false);
@@ -78,8 +95,11 @@ export function TeamMemberForm({ mode, member }: TeamMemberFormProps) {
           </div>
           <div className="grid sm:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">Login email</Label>
               <Input id="email" name="email" type="email" defaultValue={m?.email ?? ""} />
+              <p className="text-xs text-neutral-400">
+                Saving a new email on a linked login keeps that person&apos;s role on the new address.
+              </p>
             </div>
             <div className="space-y-2">
               <Label htmlFor="phone">Phone</Label>

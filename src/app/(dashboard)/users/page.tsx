@@ -46,6 +46,7 @@ export default async function UsersPage() {
         userRoles={(userRoles ?? []) as { id: string; user_id: string; role_id: string; role: { name: string; slug: string } | null }[]}
         teamMembers={(teamMembers ?? []) as { id: string; full_name: string; email: string | null; user_id: string | null; role_in_team: string | null }[]}
         canManage={canManage}
+        isSuperAdmin={admin}
       />
 
       <div>

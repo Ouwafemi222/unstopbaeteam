@@ -109,31 +109,26 @@ export default async function ChatOversightPage({
     })
   );
 
+  const openChat = chats.find((chat) => chat.id === openId) ?? null;
+
   return (
-    <div className="space-y-5">
-      <div>
-        <p className="text-xs font-bold uppercase tracking-wider text-[#7b1e3a]">Super admin</p>
-        <h1 className="mt-1 flex items-center gap-2 text-2xl font-bold text-neutral-900">
-          <Eye className="h-6 w-6 text-[#7b1e3a]" />
+    <div className="-m-4 flex h-[calc(100dvh-4rem)] flex-col overflow-hidden bg-[#faf8f9] lg:-m-6">
+      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-neutral-200 bg-white px-4 py-3 lg:px-6">
+        <h1 className="flex items-center gap-2 text-lg font-bold text-neutral-900">
+          <Eye className="h-5 w-5 text-[#7b1e3a]" />
           Chat oversight
         </h1>
-        <p className="mt-1 text-sm text-neutral-500">
-          Every conversation, who is in it, and when it started. A deleted message still shows here.
-        </p>
+        <p className="text-xs font-semibold text-[#5c1228]">Deleted messages stay visible here.</p>
       </div>
-
       {!deletedReady ? (
-        <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          Run the chat oversight SQL so deleted messages stay on record. Until then, a delete removes the message for everyone.
+        <div className="shrink-0 border-b border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900">
+          Run the chat oversight SQL so deleted messages stay on record.
         </div>
       ) : null}
-
-      <div className="grid gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
-        <aside className="max-h-[70vh] space-y-2 overflow-y-auto">
+      <div className="grid min-h-0 flex-1 overflow-hidden lg:grid-cols-[300px_minmax(0,1fr)]">
+        <aside className="min-h-0 space-y-2 overflow-y-auto border-r border-neutral-200 bg-white p-3">
           {chats.length === 0 ? (
-            <p className="rounded-2xl border border-dashed border-neutral-200 px-4 py-6 text-sm text-neutral-500">
-              No chats yet.
-            </p>
+            <p className="rounded-2xl border border-dashed border-neutral-200 px-4 py-6 text-sm text-neutral-500">No chats yet.</p>
           ) : (
             chats.map((chat) => {
               const open = chat.id === openId;
@@ -142,66 +137,84 @@ export default async function ChatOversightPage({
                   key={chat.id}
                   href={`/chat-oversight?chat=${chat.id}`}
                   className={cn(
-                    "block rounded-2xl border bg-white px-4 py-3",
-                    open ? "border-[#7b1e3a]" : "border-neutral-200 hover:border-[#7b1e3a]"
+                    "block rounded-2xl border px-3 py-3",
+                    open ? "border-[#7b1e3a] bg-[#f6e8ec]" : "border-neutral-200 bg-white hover:border-[#7b1e3a]"
                   )}
                 >
-                  <p className="text-sm font-semibold text-neutral-900">
-                    {names.get(chat.member_a) || "Member"} and {names.get(chat.member_b) || "Member"}
+                  <p className={cn("truncate text-sm font-semibold", open ? "text-[#7b1e3a]" : "text-neutral-900")}>
+                    {names.get(chat.member_a) || "Member"}
                   </p>
-                  <p className="mt-1 text-xs text-neutral-500">Started {lagos(chat.created_at)}</p>
+                  <p className="truncate text-sm font-semibold text-neutral-900">{names.get(chat.member_b) || "Member"}</p>
+                  <p className="mt-1 text-[11px] text-neutral-500">Started {lagos(chat.created_at)}</p>
                 </Link>
               );
             })
           )}
         </aside>
-
-        <section className="min-h-[50vh] rounded-3xl border border-neutral-200 bg-white p-4">
-          {!openId ? (
-            <p className="py-16 text-center text-sm text-neutral-500">Choose a conversation to read it.</p>
-          ) : messages.length === 0 ? (
-            <p className="py-16 text-center text-sm text-neutral-500">They have not sent a message yet.</p>
+        <section className="flex min-h-0 min-w-0 flex-col bg-white">
+          {!openChat ? (
+            <div className="flex flex-1 items-center justify-center px-6 text-center text-sm text-neutral-500">
+              Choose a conversation. It opens here like a chat.
+            </div>
           ) : (
-            <ul className="space-y-3">
-              {messages.map((message) => {
-                const image = imagePath(message.body);
-                const sticker = message.body.startsWith("STICKER|https://") ? message.body.slice("STICKER|".length) : null;
-                const shot = pictures.get(message.id);
-                return (
-                  <li
-                    key={message.id}
-                    className={cn(
-                      "rounded-2xl border px-3 py-2",
-                      message.deleted_at ? "border-amber-300 bg-amber-50" : "border-neutral-200"
-                    )}
-                  >
-                    <p className="flex flex-wrap items-center gap-2 text-xs text-neutral-500">
-                      <span className="font-semibold text-neutral-800">{names.get(message.sender_id) || "Member"}</span>
-                      <span>{lagos(message.created_at)}</span>
-                      {message.deleted_at ? (
-                        <span className="font-semibold text-amber-800">Deleted {lagos(message.deleted_at)}. Original kept.</span>
-                      ) : null}
-                    </p>
-                    {image ? (
-                      <div className="mt-2">
-                        {shot ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={shot} alt="Shared picture" className="max-h-64 rounded-xl object-contain" />
-                        ) : (
-                          <p className="text-sm text-neutral-600">Picture</p>
-                        )}
-                        {image.caption ? <p className="mt-1 whitespace-pre-wrap text-sm text-neutral-800">{image.caption}</p> : null}
-                      </div>
-                    ) : sticker ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={sticker} alt="Sticker" className="mt-2 h-24 w-24 object-contain" />
-                    ) : (
-                      <p className="mt-1 whitespace-pre-wrap text-sm text-neutral-800">{message.body}</p>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
+            <>
+              <div className="shrink-0 border-b border-neutral-100 px-4 py-3">
+                <p className="font-semibold text-neutral-900">
+                  {names.get(openChat.member_a) || "Member"} and {names.get(openChat.member_b) || "Member"}
+                </p>
+                <p className="mt-0.5 text-xs text-neutral-500">Started {lagos(openChat.created_at)}</p>
+              </div>
+              <div className="min-h-0 flex-1 overflow-y-auto bg-[#faf8f9]">
+                <div className="flex min-h-full flex-col justify-end gap-3 px-4 py-4">
+                  {messages.length === 0 ? (
+                    <p className="py-10 text-center text-sm text-neutral-500">They have not sent a message yet.</p>
+                  ) : (
+                    messages.map((message) => {
+                      const mine = message.sender_id === openChat.member_b;
+                      const image = imagePath(message.body);
+                      const sticker = message.body.startsWith("STICKER|https://") ? message.body.slice("STICKER|".length) : null;
+                      const shot = pictures.get(message.id);
+                      return (
+                        <div key={message.id} className={cn("flex", mine ? "justify-end" : "justify-start")}>
+                          <div
+                            className={cn(
+                              "max-w-[75%] rounded-2xl px-3 py-2 text-sm",
+                              mine ? "bg-[#7b1e3a] text-white" : "border border-neutral-200 bg-white text-neutral-800"
+                            )}
+                          >
+                            <p className={cn("mb-1 text-[11px] font-semibold", mine ? "text-rose-100" : "text-[#7b1e3a]")}>
+                              {names.get(message.sender_id) || "Member"}
+                            </p>
+                            {message.deleted_at ? (
+                              <p className={cn("mb-1 text-[11px] font-semibold", mine ? "text-amber-200" : "text-amber-700")}>
+                                Deleted. Original kept.
+                              </p>
+                            ) : null}
+                            {image ? (
+                              <>
+                                {shot ? (
+                                  // eslint-disable-next-line @next/next/no-img-element
+                                  <img src={shot} alt="Shared picture" className="max-h-64 max-w-full rounded-xl object-contain" />
+                                ) : (
+                                  <p>Picture</p>
+                                )}
+                                {image.caption ? <p className="mt-2 whitespace-pre-wrap break-words">{image.caption}</p> : null}
+                              </>
+                            ) : sticker ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img src={sticker} alt="Sticker" className="h-28 w-28 object-contain" />
+                            ) : (
+                              <p className="whitespace-pre-wrap break-words">{message.body}</p>
+                            )}
+                            <p className={cn("mt-1 text-[11px]", mine ? "text-rose-100" : "text-neutral-400")}>{lagos(message.created_at)}</p>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+            </>
           )}
         </section>
       </div>
