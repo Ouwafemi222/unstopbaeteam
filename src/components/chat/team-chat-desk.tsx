@@ -662,6 +662,7 @@ export function TeamChatDesk({
             )}
           >
             <span className={cn("flex min-w-0 items-center gap-2 text-sm font-semibold", open ? "text-[#7b1e3a]" : "text-neutral-900")}>
+              {online.has(person.id) ? <OnlineDot /> : null}
               <span className="truncate">{person.name}</span>
               <CountBadge count={unread} />
             </span>
@@ -673,7 +674,10 @@ export function TeamChatDesk({
     return (
       <li key={`${person.kind}-${person.id}`} className="rounded-2xl border border-neutral-200 bg-white p-3">
         <div className="flex items-center justify-between gap-3">
-          <p className="min-w-0 truncate text-sm font-semibold text-neutral-900">{person.name}</p>
+          <p className="flex min-w-0 items-center gap-2 truncate text-sm font-semibold text-neutral-900">
+            {online.has(person.id) ? <OnlineDot /> : null}
+            <span className="truncate">{person.name}</span>
+          </p>
           <Button type="button" size="sm" disabled={addingId === person.id} onClick={() => addPerson(person)}>
             {addingId === person.id ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
             {person.kind === "friend" ? "Add as friend" : "Add this to chat"}
@@ -839,7 +843,10 @@ export function TeamChatDesk({
                 const sent = outgoing.some((item) => item.memberId === person.id);
                 return (
                   <li key={person.id} className="flex items-center justify-between gap-3 rounded-2xl border border-neutral-200 bg-white p-3">
-                    <p className="truncate text-sm font-semibold text-neutral-900">{person.name}</p>
+                    <p className="flex min-w-0 items-center gap-2 truncate text-sm font-semibold text-neutral-900">
+                      {online.has(person.id) ? <OnlineDot /> : null}
+                      <span className="truncate">{person.name}</span>
+                    </p>
                     {sent ? (
                       <span className="shrink-0 text-xs font-semibold text-[#7b1e3a]">Friend request sent</span>
                     ) : (
@@ -857,7 +864,10 @@ export function TeamChatDesk({
             <ul className="space-y-2">
               {outgoing.map((item) => (
                 <li key={item.id} className="flex items-center justify-between gap-3 rounded-2xl border border-dashed border-[#7b1e3a]/30 bg-white p-3">
-                  <p className="truncate text-sm font-semibold text-neutral-900">{item.name}</p>
+                  <p className="flex min-w-0 items-center gap-2 truncate text-sm font-semibold text-neutral-900">
+                    {online.has(item.memberId) ? <OnlineDot /> : null}
+                    <span className="truncate">{item.name}</span>
+                  </p>
                   <span className="shrink-0 text-xs font-semibold text-[#7b1e3a]">Friend request sent</span>
                 </li>
               ))}
