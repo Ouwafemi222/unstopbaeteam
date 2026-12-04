@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { RelativeTime } from "@/components/shared/relative-time";
 import { formatDate } from "@/lib/utils";
 import { shownAccountName } from "@/lib/accounts/hold";
+import { getMemberImageUrl } from "@/lib/storage/member-uploads";
+import { EvidencePreview } from "@/components/shared/evidence-preview";
 import type { OrderReceived } from "@/types/database";
 
 function formatMoney(amount: number, currency: string) {
@@ -24,6 +26,22 @@ function formatMoney(amount: number, currency: string) {
 interface MemberOrdersPanelProps {
   teamMemberId: string;
   newHref?: string;
+}
+
+function OrderShot({ path }: { path: string }) {
+  const supabase = createClient();
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    getMemberImageUrl(supabase, path).then((signed) => {
+      if (!cancelled) setUrl(signed);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [path, supabase]);
+  if (!url) return null;
+  return <EvidencePreview src={url} alt="Order screenshot" className="mt-2 max-h-40 rounded-xl object-contain" />;
 }
 
 export function MemberOrdersPanel({
@@ -104,6 +122,7 @@ export function MemberOrdersPanel({
               {o.buyer_name ? ` · ${o.buyer_name}` : ""}
             </p>
             {o.notes && <p className="text-xs text-neutral-400 mt-1">{o.notes}</p>}
+            {o.screenshot_path ? <OrderShot path={o.screenshot_path} /> : null}
           </div>
           <RelativeTime iso={o.created_at} className="text-xs text-neutral-400 shrink-0" />
         </div>

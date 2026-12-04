@@ -7,6 +7,9 @@ import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/utils";
 import { shownAccountName } from "@/lib/accounts/hold";
 import { memberIsRemoved } from "@/lib/members/visibility";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { getMemberImageUrl } from "@/lib/storage/member-uploads";
+import { EvidencePreview } from "@/components/shared/evidence-preview";
 import { OrderForm } from "@/components/orders/order-form";
 import { OrderEditButton, type EditableOrder } from "@/components/orders/order-edit-button";
 
@@ -59,6 +62,16 @@ export default async function OrdersAdminPage({
   const visibleOrders = (orders ?? []).filter(
     (order) => !memberIsRemoved(order.team_member as { access_removed_at?: string | null } | null)
   );
+  const admin = createAdminClient();
+  const shots = new Map<string, string>();
+  await Promise.all(
+    visibleOrders.map(async (order) => {
+      const path = order.screenshot_path as string | null | undefined;
+      if (!path) return;
+      const url = (await getMemberImageUrl(supabase, path)) ?? (admin ? await getMemberImageUrl(admin, path) : null);
+      if (url) shots.set(order.id, url);
+    })
+  );
 
   return (
     <div className="space-y-6">
@@ -96,6 +109,7 @@ export default async function OrdersAdminPage({
                 <th className="p-3 font-medium">Gig</th>
                 <th className="p-3 font-medium">Account</th>
                 <th className="p-3 font-medium">Amount</th>
+                <th className="p-3 font-medium">Screenshot</th>
                 <th className="p-3 font-medium">Date</th>
                 {superAdmin ? <th className="p-3 font-medium">Edit</th> : null}
               </tr>
@@ -103,7 +117,7 @@ export default async function OrdersAdminPage({
             <tbody>
               {visibleOrders.length === 0 ? (
                 <tr>
-                  <td colSpan={superAdmin ? 6 : 5} className="p-8 text-center text-neutral-500">
+                  <td colSpan={superAdmin ? 7 : 6} className="p-8 text-center text-neutral-500">
                     No orders recorded yet.
                   </td>
                 </tr>
@@ -140,6 +154,17 @@ export default async function OrdersAdminPage({
                       {edit.edited && edit.note ? (
                         <p className="mt-1 text-xs font-medium text-[#7b1e3a]">edited · {edit.note}</p>
                       ) : null}
+                    </td>
+                    <td className="p-3">
+                      {shots.get(o.id) ? (
+                        <EvidencePreview
+                          src={shots.get(o.id) as string}
+                          alt="Order screenshot"
+                          className="h-14 w-20 rounded-lg object-cover"
+                        />
+                      ) : (
+                        "—"
+                      )}
                     </td>
                     <td className="p-3 text-neutral-500">{formatDate(o.received_date)}</td>
                     {superAdmin ? (

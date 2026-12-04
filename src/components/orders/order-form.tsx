@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, Sparkles, Trophy } from "lucide-react";
+import { ImagePlus, Loader2, Sparkles, Trophy } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,6 +13,7 @@ import { DateInput, TimeInput } from "@/components/shared/date-input";
 import { OrderCelebration } from "@/components/orders/order-celebration";
 import { publishLiveEvent } from "@/lib/live/publish-live-event";
 import { applyFiverrFee, FIVERR_SERVICE_FEE_PERCENT } from "@/lib/money/earnings";
+import { orderScreenshotPath, uploadMemberImage } from "@/lib/storage/member-uploads";
 import { toast } from "sonner";
 import type { FiverrAccount, TeamMember } from "@/types/database";
 
@@ -33,6 +34,8 @@ function formatMoney(amount: number, currency: string) {
   }
 }
 
+const MAX_SHOT = 8 * 1024 * 1024;
+
 export function OrderForm({
   lockedTeamMemberId,
   lockedTeamMemberName,
@@ -45,6 +48,9 @@ export function OrderForm({
   const [selectedMember, setSelectedMember] = useState(lockedTeamMemberId ?? "");
   const [platform, setPlatform] = useState<"fiverr" | "outside">("fiverr");
   const [amountText, setAmountText] = useState("");
+  const [shot, setShot] = useState<File | null>(null);
+  const [shotPreview, setShotPreview] = useState<string | null>(null);
+  const shotRef = useRef<HTMLInputElement>(null);
   const [celebrate, setCelebrate] = useState<{
     name: string;
     gig: string | null;
@@ -82,6 +88,24 @@ export function OrderForm({
       .then(({ data }) => setAccounts((data as FiverrAccount[]) ?? []));
   }, [selectedMember, supabase]);
 
+  useEffect(() => {
+    if (!shot) {
+      setShotPreview(null);
+      return;
+    }
+    const url = URL.createObjectURL(shot);
+    setShotPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [shot]);
+
+  function chooseShot(next: File | null) {
+    if (next && !next.type.startsWith("image/")) {
+      toast.error("The order screenshot has to be an image.");
+      return;
+    }
+    setShot(next);
+  }
+
   function resolveName(teamMemberId: string) {
     if (isSelfService) return lockedTeamMemberName ?? "A member";
     return members.find((m) => m.id === teamMemberId)?.full_name ?? "A member";
@@ -106,6 +130,26 @@ export function OrderForm({
       setLoading(false);
       return;
     }
+    if (!shot) {
+      toast.error("Add a screenshot of the order.");
+      setLoading(false);
+      return;
+    }
+    if (shot.size > MAX_SHOT) {
+      toast.error("Use a screenshot under 8 MB.");
+      setLoading(false);
+      return;
+    }
+
+    let screenshotPath: string | null = null;
+    try {
+      screenshotPath = orderScreenshotPath(teamMemberId, shot.name.split(".").pop() || "jpg");
+      await uploadMemberImage(supabase, shot, screenshotPath);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not upload the screenshot");
+      setLoading(false);
+      return;
+    }
 
     const source = (form.get("payment_source") as string) === "outside" ? "outside" : "fiverr";
     const currency = source === "fiverr" ? "USD" : (form.get("currency") as string) || "USD";
@@ -126,12 +170,26 @@ export function OrderForm({
       fee_amount: fee?.feeAmount ?? 0,
       fee_percent: fee?.feePercent ?? 0,
       notes: ((form.get("notes") as string) || "").trim() || null,
+      screenshot_path: screenshotPath,
       recorded_by: user?.id ?? null,
     };
 
     let { error } = await supabase.from("orders_received").insert(payload);
+    if (error && /screenshot_path/i.test(error.message)) {
+      const { screenshot_path: _shot, ...withoutShot } = payload;
+      const retry = await supabase.from("orders_received").insert(withoutShot);
+      error = retry.error;
+      if (!error) toast.message("Order saved. Run the order screenshot SQL so the picture stays attached.");
+    }
     if (error && /payment_source|gross_amount|fee_amount|fee_percent/i.test(error.message)) {
-      const { payment_source: _source, gross_amount: _gross, fee_amount: _fee, fee_percent: _percent, ...basic } = payload;
+      const {
+        payment_source: _source,
+        gross_amount: _gross,
+        fee_amount: _fee,
+        fee_percent: _percent,
+        screenshot_path: _path,
+        ...basic
+      } = payload;
       const retry = await supabase.from("orders_received").insert(basic);
       error = retry.error;
     }
@@ -317,6 +375,43 @@ export function OrderForm({
                   </p>
                 </div>
               )}
+            </div>
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <Label htmlFor="order-shot">Screenshot of the order</Label>
+                <span className="rounded-full bg-[#7b1e3a] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
+                  Required
+                </span>
+              </div>
+              <input
+                ref={shotRef}
+                id="order-shot"
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                className="sr-only"
+                onChange={(event) => chooseShot(event.target.files?.[0] ?? null)}
+              />
+              <button
+                type="button"
+                onClick={() => shotRef.current?.click()}
+                className="flex w-full flex-col items-center rounded-2xl border-2 border-dashed border-[#7b1e3a] bg-[#f6e8ec] px-4 py-8 text-center"
+              >
+                <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#7b1e3a] text-white">
+                  <ImagePlus className="h-7 w-7" />
+                </span>
+                <span className="mt-3 text-base font-bold text-[#5c1228]">
+                  {shot ? "Change the order screenshot" : "Choose the order screenshot"}
+                </span>
+                <span className="mt-1 max-w-sm text-sm text-neutral-600">
+                  This picture is required. Upload the order you received. PNG, JPG, or WEBP, under 8 MB.
+                </span>
+              </button>
+              {shotPreview ? (
+                <div className="overflow-hidden rounded-2xl border border-[#7b1e3a]/20 bg-white">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={shotPreview} alt="Order screenshot preview" className="max-h-64 w-full object-contain" />
+                </div>
+              ) : null}
             </div>
             <div className="space-y-2">
               <Label htmlFor="notes">Notes</Label>

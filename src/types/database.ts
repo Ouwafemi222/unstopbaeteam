@@ -421,6 +421,10 @@ export interface OrderReceived {
   currency: string;
   notes: string | null;
   recorded_by: string | null;
+  screenshot_path?: string | null;
+  payment_source?: string | null;
+  gross_amount?: number | null;
+  fee_amount?: number | null;
   created_at: string;
   updated_at: string;
   team_member?: { id: string; full_name: string } | null;

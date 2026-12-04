@@ -11,7 +11,6 @@ import {
   MoneyMadeTable,
   type MoneyMemberRow,
 } from "@/components/admin/money-made-table";
-import type { MemberWeeklyEarning } from "@/types/database";
 import type { ExchangeRates } from "@/app/api/currency/rates/route";
 
 interface Props {
@@ -44,16 +43,31 @@ async function fetchRates(): Promise<ExchangeRates | null> {
   }
 }
 
-function resolveUsd(
-  e: MemberWeeklyEarning,
-  rates: Record<string, number> | null
-): number {
-  const net = Number(e.amount) || 0;
-  if (net <= 0) return 0;
-  const currency = (e.currency || "USD").toUpperCase();
-  if (currency === "USD") return net;
+function monthEnd(yearMonth: string) {
+  const [year, month] = yearMonth.split("-").map(Number);
+  const last = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  return `${yearMonth}-${String(last).padStart(2, "0")}`;
+}
+
+type OrderMoney = {
+  id: string;
+  team_member_id: string;
+  received_date: string;
+  order_amount: number | null;
+  currency: string | null;
+  payment_source: string | null;
+  fee_amount: number | null;
+  gross_amount: number | null;
+  gig_name: string | null;
+};
+
+function asUsd(amount: number, currency: string, rates: Record<string, number> | null) {
+  const value = Number(amount) || 0;
+  if (value <= 0) return 0;
+  const code = (currency || "USD").toUpperCase();
+  if (code === "USD") return value;
   if (!rates) return 0;
-  const usd = convertWithGbpBaseRates(net, currency, "USD", rates);
+  const usd = convertWithGbpBaseRates(value, code, "USD", rates);
   return Number.isFinite(usd) ? usd : 0;
 }
 
@@ -75,49 +89,48 @@ export default async function MoneyMadePage({ searchParams }: Props) {
   const ratesPayload = await fetchRates();
   const rates = ratesPayload?.rates ?? null;
 
-  const [{ data: members }, { data: earnings }] = await Promise.all([
+  const [{ data: members }, { data: orderRows }] = await Promise.all([
     supabase
       .from("team_members")
       .select("id, full_name, preferred_name, status, user_id")
       .is("access_removed_at", null)
       .order("full_name"),
     supabase
-      .from("member_weekly_earnings")
-      .select("*")
-      .eq("year_month", yearMonth)
-      .order("week_number", { ascending: true }),
+      .from("orders_received")
+      .select(
+        "id, team_member_id, received_date, order_amount, currency, payment_source, fee_amount, gross_amount, gig_name"
+      )
+      .gte("received_date", `${yearMonth}-01`)
+      .lte("received_date", monthEnd(yearMonth))
+      .order("received_date", { ascending: false }),
   ]);
 
-  const earningsList = (earnings ?? []) as MemberWeeklyEarning[];
-  const byMember = new Map<string, MemberWeeklyEarning[]>();
-  for (const e of earningsList) {
-    const list = byMember.get(e.team_member_id) ?? [];
-    list.push(e);
-    byMember.set(e.team_member_id, list);
+  const orders = (orderRows ?? []) as OrderMoney[];
+  const byMember = new Map<string, OrderMoney[]>();
+  for (const order of orders) {
+    const list = byMember.get(order.team_member_id) ?? [];
+    list.push(order);
+    byMember.set(order.team_member_id, list);
   }
 
   const myMemberId = scope.teamMember?.id ?? null;
 
   const rows: MoneyMemberRow[] = (members ?? []).map((m) => {
-    const entries = byMember.get(m.id) ?? [];
+    const mine = (byMember.get(m.id) ?? []).filter((order) => Number(order.order_amount) > 0);
     let netUsd = 0;
     let fees = 0;
     let fiverrNet = 0;
     let outsideUsd = 0;
-    let weeksWithMoney = 0;
+    let gross = 0;
 
-    for (const e of entries) {
-      const net = Number(e.amount) || 0;
-      if (net <= 0) continue;
-      weeksWithMoney += 1;
-      const usd = resolveUsd(e, rates);
+    for (const order of mine) {
+      const currency = order.currency || "USD";
+      const usd = asUsd(Number(order.order_amount), currency, rates);
       netUsd += usd;
-      fees += Number(e.fee_amount) || 0;
-      if (e.payment_source === "outside") {
-        outsideUsd += usd;
-      } else {
-        fiverrNet += usd;
-      }
+      fees += asUsd(Number(order.fee_amount) || 0, currency, rates);
+      gross += asUsd(Number(order.gross_amount ?? order.order_amount) || 0, currency, rates);
+      if (order.payment_source === "outside") outsideUsd += usd;
+      else fiverrNet += usd;
     }
 
     return {
@@ -126,15 +139,20 @@ export default async function MoneyMadePage({ searchParams }: Props) {
       preferredName: m.preferred_name,
       isYou: myMemberId === m.id,
       netNgn: netUsd,
-      grossUsdLike: entries.reduce(
-        (s, e) => s + Number(e.gross_amount ?? e.amount ?? 0),
-        0
-      ),
+      grossUsdLike: gross,
       fees,
       fiverrNet,
       outsideNgn: outsideUsd,
-      weeksWithMoney,
-      entries,
+      weeksWithMoney: mine.length,
+      entries: mine.map((order) => ({
+        id: order.id,
+        receivedDate: order.received_date,
+        amount: Number(order.order_amount),
+        currency: order.currency || "USD",
+        paymentSource: order.payment_source,
+        feeAmount: Number(order.fee_amount ?? 0),
+        gigName: order.gig_name,
+      })),
     };
   });
 
@@ -164,7 +182,7 @@ export default async function MoneyMadePage({ searchParams }: Props) {
             <span className="font-medium text-neutral-700">
               {formatYearMonthLabel(yearMonth)}
             </span>
-            , including you. Amounts are in dollars. Fiverr amounts are after the automatic service fee. Outside payments are converted to dollars.
+            , including you. Amounts follow the date on each order record and are shown in dollars. Fiverr amounts are after the automatic service fee. Outside payments are converted to dollars.
           </p>
         </div>
         <MoneyMonthPicker value={yearMonth} />

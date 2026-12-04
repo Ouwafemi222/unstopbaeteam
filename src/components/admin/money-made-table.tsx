@@ -1,6 +1,16 @@
 import Link from "next/link";
 import { formatMoney } from "@/lib/money/earnings";
-import type { MemberWeeklyEarning } from "@/types/database";
+import { formatDate } from "@/lib/utils";
+
+export interface MoneyOrderLine {
+  id: string;
+  receivedDate: string;
+  amount: number;
+  currency: string;
+  paymentSource: string | null;
+  feeAmount: number;
+  gigName: string | null;
+}
 
 export interface MoneyMemberRow {
   memberId: string;
@@ -13,7 +23,7 @@ export interface MoneyMemberRow {
   fiverrNet: number;
   outsideNgn: number;
   weeksWithMoney: number;
-  entries: MemberWeeklyEarning[];
+  entries: MoneyOrderLine[];
 }
 
 export function MoneyMadeTable({ rows }: { rows: MoneyMemberRow[] }) {
@@ -35,7 +45,7 @@ export function MoneyMadeTable({ rows }: { rows: MoneyMemberRow[] }) {
             <th className="p-3 font-medium text-right">Fiverr net</th>
             <th className="p-3 font-medium text-right">Fees removed</th>
             <th className="p-3 font-medium text-right">Outside (USD)</th>
-            <th className="p-3 font-medium text-right">Weeks</th>
+            <th className="p-3 font-medium text-right">Orders</th>
             <th className="p-3 font-medium">Breakdown</th>
           </tr>
         </thead>
@@ -72,24 +82,19 @@ export function MoneyMadeTable({ rows }: { rows: MoneyMemberRow[] }) {
               </td>
               <td className="p-3 text-right tabular-nums">{r.weeksWithMoney}</td>
               <td className="p-3 text-xs text-neutral-500 max-w-[240px]">
-                {r.entries.filter((e) => Number(e.amount) > 0).length === 0 ? (
-                  <span className="text-neutral-400">No earnings logged</span>
+                {r.entries.length === 0 ? (
+                  <span className="text-neutral-400">No orders this month</span>
                 ) : (
                   <ul className="space-y-1">
-                    {r.entries
-                      .filter((e) => Number(e.amount) > 0)
-                      .map((e) => (
-                        <li key={e.id}>
-                          W{e.week_number}:{" "}
-                          {e.currency === "NGN"
-                            ? "saved in dollars above"
-                            : formatMoney(Number(e.amount), e.currency || "USD")}
-                          {e.payment_source === "outside" ? " · outside" : " · Fiverr"}
-                          {Number(e.fee_amount) > 0
-                            ? ` · −${formatMoney(Number(e.fee_amount), e.currency)} fee`
-                            : ""}
-                        </li>
-                      ))}
+                    {r.entries.map((e) => (
+                      <li key={e.id}>
+                        {formatDate(e.receivedDate)}
+                        {e.gigName ? ` · ${e.gigName}` : ""}:{" "}
+                        {formatMoney(e.amount, e.currency || "USD")}
+                        {e.paymentSource === "outside" ? " · outside" : " · Fiverr"}
+                        {e.feeAmount > 0 ? ` · −${formatMoney(e.feeAmount, e.currency)} fee` : ""}
+                      </li>
+                    ))}
                   </ul>
                 )}
               </td>
