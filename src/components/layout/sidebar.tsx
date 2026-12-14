@@ -18,7 +18,6 @@ import {
   Settings,
   User,
   UserCircle,
-  LogOut,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -45,6 +44,7 @@ import {
   CalendarRange,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { LogoutArtIcon, NavArt } from "@/components/layout/nav-illustrations";
 import { useChatUnread } from "@/components/chat/chat-unread";
 import { useFriendRequests } from "@/components/chat/friend-requests";
 import { Button } from "@/components/ui/button";
@@ -324,7 +324,6 @@ export function Sidebar({
   }
 
   function renderLink(item: NavItem) {
-    const Icon = item.icon;
     const isActive = isNavActive(pathname, item, flatItems);
     return (
       <Link
@@ -332,14 +331,19 @@ export function Sidebar({
         href={item.href}
         onClick={onClose}
         className={cn(
-          "nav-chip flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium",
+          "nav-chip flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium",
           isActive ? "nav-chip-active text-white" : "text-[#5c1228]/80 hover:text-[#5c1228]",
           collapsed && !mobile && "justify-center px-2"
         )}
         title={collapsed && !mobile ? item.label : undefined}
       >
-        <span className="relative shrink-0">
-          <Icon className={cn("h-5 w-5", isActive ? "text-white" : "text-[#7b1e3a]")} />
+        <span
+          className={cn(
+            "relative grid h-8 w-8 shrink-0 place-items-center rounded-lg",
+            isActive ? "bg-white shadow-sm" : "bg-[#f6e8ec]"
+          )}
+        >
+          <NavArt href={item.href} className="h-7 w-7" />
           {item.href === "/team-chat" && chatAttention > 0 ? (
             <span
               className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-orange px-1 text-[10px] font-bold text-white"
@@ -445,7 +449,9 @@ export function Sidebar({
             collapsed && !mobile && "justify-center px-2"
           )}
         >
-          <LogOut className="h-5 w-5 shrink-0" />
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#f6e8ec]">
+            <LogoutArtIcon className="h-7 w-7" />
+          </span>
           {(!collapsed || mobile) && <span>Logout</span>}
         </button>
         {!mobile && onToggle && (
