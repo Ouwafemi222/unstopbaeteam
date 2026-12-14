@@ -41,8 +41,6 @@ import {
   Trophy,
 } from "lucide-react";
 import { getGreeting } from "@/lib/utils";
-import { Stage3D } from "@/components/layout/stage-3d";
-import { BlenderViewport } from "@/components/layout/blender-viewport";
 import type {
   FiverrAccount,
   Message,
@@ -158,8 +156,7 @@ export async function MemberDashboard({ member, sponsorName, isSuperAdmin }: Mem
   const totalAccounts = accountList.length;
 
   return (
-    <BlenderViewport>
-    <Stage3D enableStack={false} gap={32}>
+    <div className="space-y-6">
       <Suspense fallback={null}>
         <MemberFineOnGroundBanner teamMemberId={profile.id} />
       </Suspense>
@@ -452,7 +449,6 @@ export async function MemberDashboard({ member, sponsorName, isSuperAdmin }: Mem
           </CardContent>
         </Card>
       )}
-    </Stage3D>
-    </BlenderViewport>
+    </div>
   );
 }
