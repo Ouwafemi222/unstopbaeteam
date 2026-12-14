@@ -60,7 +60,6 @@ export function LiveTeamPulse({
       });
 
       if (options?.toast && event.kind !== "message" && !isFiveStarLiveEvent(event)) {
-        // Message toasts + sound are handled by MessageWinToasts on member dashboards
         toast.message(`${event.actor_name} ${event.summary}`, {
           description: event.kind === "order" ? "Team order win" : "Live team activity",
           duration: 4000,

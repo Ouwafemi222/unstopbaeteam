@@ -19,7 +19,6 @@ import { MemberEvaluationPrompt } from "@/components/weekly-evaluation/member-ev
 import { MemberStandingCard } from "@/components/members/member-standing-card";
 import { LiveTeamPulseLazy } from "@/components/dashboard/live-team-pulse-lazy";
 import { IncentiveBillboard } from "@/components/incentives/incentive-billboard";
-import { MessageWinToasts } from "@/components/dashboard/message-win-toasts";
 import { buildMemberActivityFeed } from "@/lib/members/activity-feed";
 import {
   buildMemberProgressMetrics,
@@ -173,7 +172,6 @@ export async function MemberDashboard({ member, sponsorName, isSuperAdmin }: Mem
         <MemberEvaluationPrompt teamMemberId={profile.id} />
       </Suspense>
 
-      <MessageWinToasts />
       <LiveTeamPulseLazy />
       <IncentiveBillboard teamMemberId={profile.id} />
 
