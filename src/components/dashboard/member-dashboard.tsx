@@ -44,6 +44,10 @@ import {
 import { getGreeting } from "@/lib/utils";
 import { Stage3D } from "@/components/layout/stage-3d";
 import { BlenderViewport } from "@/components/layout/blender-viewport";
+import { YearHead } from "@/components/year/year-head";
+import { OnThisDay } from "@/components/year/on-this-day";
+import { loadYearOverview } from "@/lib/year/overview";
+import { loadOnThisDay } from "@/lib/year/on-this-day";
 import type {
   FiverrAccount,
   Message,
@@ -227,6 +231,18 @@ export async function MemberDashboard({ member, sponsorName, isSuperAdmin }: Mem
           </div>
         </div>
       </div>
+
+      <YearHead
+        overview={await loadYearOverview(supabase, Number(yearMonth.slice(0, 4)), profile.id)}
+        title={`${displayName}'s year`}
+        detail="Your messages, accounts, stars, orders, and emails, counted from the date on each record."
+        href={`/year?year=${yearMonth.slice(0, 4)}`}
+        showMoney
+      />
+
+      <OnThisDay
+        day={await loadOnThisDay(supabase, { memberId: profile.id, links: "mine", showMoney: true })}
+      />
 
       <MemberProgressActivityBars metrics={progressMetrics} />
 

@@ -9,8 +9,12 @@ import { MemberMonthlyPlanPanel } from "@/components/members/member-monthly-plan
 import { MemberPresenceCard } from "@/components/members/member-presence-card";
 import { PersonalDashboard } from "@/components/dashboard/personal-dashboard";
 import { MemberAccessPanel } from "@/components/members/member-access-panel";
+import { YearHead } from "@/components/year/year-head";
+import { OnThisDay } from "@/components/year/on-this-day";
+import { loadYearOverview } from "@/lib/year/overview";
+import { loadOnThisDay } from "@/lib/year/on-this-day";
 import { getMessageServiceLabel } from "@/lib/utils";
-import { getDateRange } from "@/lib/utils/dates";
+import { getDateRange, currentYearMonth } from "@/lib/utils/dates";
 import { buildMemberActivityFeed } from "@/lib/members/activity-feed";
 import type { MemberWeeklyEarning, MemberMonthlyPlan } from "@/types/database";
 
@@ -146,6 +150,22 @@ export default async function TeamMemberDetailPage({ params, searchParams }: Pro
       {scope.isAdmin && (
         <MemberPresenceCard presence={presence} memberName={member.full_name} />
       )}
+
+      <YearHead
+        overview={await loadYearOverview(supabase, Number(currentYearMonth().slice(0, 4)), member.id)}
+        title={`${member.preferred_name || member.full_name}'s year`}
+        detail="Messages, accounts, stars, orders, and emails follow the date on each record."
+        href={`/year?year=${currentYearMonth().slice(0, 4)}`}
+        showMoney={isOwnProfile || scope.roleSlugs.includes("super_admin")}
+      />
+
+      <OnThisDay
+        day={await loadOnThisDay(supabase, {
+          memberId: member.id,
+          links: isOwnProfile ? "mine" : "team",
+          showMoney: isOwnProfile || scope.roleSlugs.includes("super_admin"),
+        })}
+      />
 
       <PersonalDashboard
         member={member}

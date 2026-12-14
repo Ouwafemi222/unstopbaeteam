@@ -79,6 +79,17 @@ export function currentYearMonth(): string {
   return format(toZonedTime(new Date(), TZ), "yyyy-MM");
 }
 
+/** Today's month and day in Africa/Lagos, for an "on this day" memory. */
+export function lagosToday() {
+  const now = toZonedTime(new Date(), TZ);
+  return {
+    year: now.getFullYear(),
+    month: String(now.getMonth() + 1).padStart(2, "0"),
+    day: String(now.getDate()).padStart(2, "0"),
+    label: format(now, "d MMMM"),
+  };
+}
+
 /** Calendar month of a timestamp as YYYY-MM (Africa/Lagos). */
 export function lagosYearMonth(value: string | Date): string {
   const date = value instanceof Date ? value : new Date(value);

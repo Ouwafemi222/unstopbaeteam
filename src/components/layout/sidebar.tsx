@@ -42,6 +42,7 @@ import {
   Gift,
   Star,
   Phone,
+  CalendarRange,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useChatUnread } from "@/components/chat/chat-unread";
@@ -93,6 +94,7 @@ const adminNavItems: NavItem[] = [
   { href: "/stars", label: "All Team 5 Stars", icon: Star },
   { href: "/services", label: "Services", icon: Wrench },
   { href: "/performance", label: "Monthly Performance", icon: TrendingUp, permission: "reports.view" },
+  { href: "/year", label: "Year overview", icon: CalendarRange },
   { href: "/weekly-activity", label: "Weekly Activity", icon: ClipboardList, permission: "reports.view" },
   { href: "/incentives", label: "Incentives", icon: Gift, superOnly: true, teamLeader: true },
   { href: "/money", label: "Money Made", icon: Banknote, superOnly: true },
@@ -136,6 +138,7 @@ function personalWorkspaceItems(teamMemberId: string): NavItem[] {
 
 const memberNavItems = (teamMemberId: string): NavItem[] => [
   { href: "/dashboard", label: "My Dashboard", icon: LayoutDashboard },
+  { href: "/year", label: "Year overview", icon: CalendarRange },
   { href: "/team-blueprint", label: "Team Blueprint", icon: BookOpen },
   ...personalWorkspaceItems(teamMemberId).filter((item) => item.href !== "/team-blueprint"),
   { href: "/profile", label: "Account Settings", icon: User },
