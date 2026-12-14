@@ -9,6 +9,8 @@ export interface YearCounts {
   stars: number;
   orders: number;
   emails: number;
+  pages: number;
+  gigs: number;
   moneyUsd: number;
 }
 
@@ -30,7 +32,7 @@ export interface YearOverview {
 }
 
 function emptyCounts(): YearCounts {
-  return { messages: 0, accounts: 0, stars: 0, orders: 0, emails: 0, moneyUsd: 0 };
+  return { messages: 0, accounts: 0, stars: 0, orders: 0, emails: 0, pages: 0, gigs: 0, moneyUsd: 0 };
 }
 
 function addCounts(target: YearCounts, key: keyof YearCounts, amount = 1) {
@@ -171,6 +173,22 @@ export async function loadYearOverview(
     const source = row.opening_date || row.created_at;
     const month = monthIndex(source, year, !row.opening_date);
     bump(row.team_member_id, month, "accounts");
+  }
+
+  let actualsQuery = supabase
+    .from("member_month_actuals")
+    .select("team_member_id, year_month, book_pages, gigs_written, fiverr_net, outside_income")
+    .gte("year_month", `${year}-01`)
+    .lte("year_month", `${year}-12`);
+  if (memberId) actualsQuery = actualsQuery.eq("team_member_id", memberId);
+  const { data: actuals } = await actualsQuery;
+  for (const row of actuals ?? []) {
+    const month = Number(String(row.year_month).slice(5, 7)) - 1;
+    if (month < 0 || month > 11) continue;
+    bump(row.team_member_id, month, "pages", Number(row.book_pages) || 0);
+    bump(row.team_member_id, month, "gigs", Number(row.gigs_written) || 0);
+    const income = (Number(row.fiverr_net) || 0) + (Number(row.outside_income) || 0);
+    bump(row.team_member_id, month, "moneyUsd", income);
   }
 
   const list = [...people.values()].sort((a, b) => {

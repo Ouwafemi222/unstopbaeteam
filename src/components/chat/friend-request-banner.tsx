@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -12,21 +12,6 @@ export function FriendRequestBanner() {
   const router = useRouter();
   const { incoming } = useFriendRequests(true);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const told = useRef<Set<string>>(new Set());
-
-  useEffect(() => {
-    for (const item of incoming) {
-      if (told.current.has(item.id)) continue;
-      told.current.add(item.id);
-      toast(`${item.name} sent you a friend request`, {
-        duration: 12_000,
-        action: {
-          label: "Open",
-          onClick: () => router.push("/team-chat"),
-        },
-      });
-    }
-  }, [incoming, router]);
 
   if (pathname === "/team-chat" || incoming.length === 0) return null;
 

@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Briefcase, MessageSquare, Radio, Star, Trophy } from "lucide-react";
 import { isFiveStarLiveEvent } from "@/lib/live/five-star-event";
-import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { RelativeTime } from "@/components/shared/relative-time";
 import { OrderGiftBroadcast } from "@/components/orders/order-celebration";
@@ -58,13 +57,6 @@ export function LiveTeamPulse({
         const next = [event, ...prev.filter((e) => e.id !== event.id)];
         return next.slice(0, MAX_VISIBLE);
       });
-
-      if (options?.toast && event.kind !== "message" && !isFiveStarLiveEvent(event)) {
-        toast.message(`${event.actor_name} ${event.summary}`, {
-          description: event.kind === "order" ? "Team order win" : "Live team activity",
-          duration: 4000,
-        });
-      }
 
       if (options?.autoExit !== false) {
         scheduleExit(event.id, DEFAULT_HOLD_MS);

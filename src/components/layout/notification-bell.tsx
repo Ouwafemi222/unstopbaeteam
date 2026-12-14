@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Bell, CheckCheck, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -21,8 +21,6 @@ export function NotificationBell() {
   const [unreadCount, setUnreadCount] = useState(0);
   const [markingId, setMarkingId] = useState<string | null>(null);
   const [markingAll, setMarkingAll] = useState(false);
-  const knownIdsRef = useRef<Set<string> | null>(null);
-  const bootstrappedRef = useRef(false);
 
   const load = useCallback(async () => {
     try {
@@ -30,29 +28,6 @@ export function NotificationBell() {
       if (!res.ok) return;
       const data = await res.json();
       const next: Notification[] = data.notifications ?? [];
-
-      if (bootstrappedRef.current && knownIdsRef.current) {
-        for (const n of next) {
-          if (!knownIdsRef.current.has(n.id) && !n.read_at) {
-            const shown = presentAccountAddedNotification(n);
-            toast(shown.title, {
-              description: shown.message,
-              duration: 10_000,
-              action: n.link
-                ? {
-                    label: "Review",
-                    onClick: () => {
-                      window.location.assign(n.link!);
-                    },
-                  }
-                : undefined,
-            });
-          }
-        }
-      }
-
-      knownIdsRef.current = new Set(next.map((n) => n.id));
-      bootstrappedRef.current = true;
       setNotifications(next);
       setUnreadCount(data.unreadCount ?? 0);
     } catch {

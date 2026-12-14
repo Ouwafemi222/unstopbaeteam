@@ -26,10 +26,6 @@ import { liveEventIsPublic, loadRemovedMemberIds, memberIsRemoved } from "@/lib/
 import type { MemberWeeklyEarning, TeamLiveEvent } from "@/types/database";
 import { Stage3D } from "@/components/layout/stage-3d";
 import { BlenderViewport } from "@/components/layout/blender-viewport";
-import { YearHead } from "@/components/year/year-head";
-import { OnThisDay } from "@/components/year/on-this-day";
-import { loadYearOverview } from "@/lib/year/overview";
-import { loadOnThisDay } from "@/lib/year/on-this-day";
 
 interface DashboardPageProps {
   searchParams: Promise<{ filter?: string }>;
@@ -192,23 +188,9 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
   const visibleRecentMessages = (recentMessages ?? []).filter(
     (msg) => !memberIsRemoved(msg.team_member as { access_removed_at?: string | null } | null)
   );
-  const yearOverview = await loadYearOverview(supabase, Number(yearMonth.slice(0, 4)));
-  const onThisDay = await loadOnThisDay(supabase, {
-    showMoney: scope.roleSlugs.includes("super_admin"),
-  });
 
   const dashboard = (
     <>
-      <YearHead
-        overview={yearOverview}
-        title="The whole team"
-        detail="Messages, accounts, stars, orders, and emails for this year, counted from the date on each record."
-        href={`/year?year=${yearMonth.slice(0, 4)}`}
-        showMoney={scope.roleSlugs.includes("super_admin")}
-      />
-
-      <OnThisDay day={onThisDay} />
-
       <IncentiveBillboard teamMemberId={scope.teamMember?.id} />
 
       <AdminWelcomeHero

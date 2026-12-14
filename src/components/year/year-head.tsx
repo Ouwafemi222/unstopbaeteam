@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Briefcase, CalendarRange, Mail, MessageSquare, Star, Trophy } from "lucide-react";
+import { BookOpen, Briefcase, CalendarRange, Mail, MessageSquare, PenLine, Star, Trophy } from "lucide-react";
 import { formatMoney } from "@/lib/money/earnings";
 import { currentYearMonth } from "@/lib/utils/dates";
 import { YEAR_MONTHS, type YearOverview } from "@/lib/year/overview";
@@ -30,6 +30,8 @@ export function YearHead({
     { label: "5 stars", value: String(overview.totals.stars), icon: Star },
     { label: "Orders", value: String(overview.totals.orders), icon: Trophy },
     { label: "Emails", value: String(overview.totals.emails), icon: Mail },
+    { label: "Book pages", value: String(overview.totals.pages), icon: BookOpen },
+    { label: "Gigs written", value: String(overview.totals.gigs), icon: PenLine },
   ];
 
   return (

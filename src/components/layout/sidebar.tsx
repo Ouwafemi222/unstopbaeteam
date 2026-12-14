@@ -94,7 +94,6 @@ const adminNavItems: NavItem[] = [
   { href: "/stars", label: "All Team 5 Stars", icon: Star },
   { href: "/services", label: "Services", icon: Wrench },
   { href: "/performance", label: "Monthly Performance", icon: TrendingUp, permission: "reports.view" },
-  { href: "/year", label: "Year overview", icon: CalendarRange },
   { href: "/weekly-activity", label: "Weekly Activity", icon: ClipboardList, permission: "reports.view" },
   { href: "/incentives", label: "Incentives", icon: Gift, superOnly: true, teamLeader: true },
   { href: "/money", label: "Money Made", icon: Banknote, superOnly: true },
@@ -111,6 +110,7 @@ const adminNavItems: NavItem[] = [
 function personalWorkspaceItems(teamMemberId: string): NavItem[] {
   const items: NavItem[] = [
     { href: "/team-chat", label: "Chat", icon: MessageCircle },
+    { href: "/year", label: "Year overview", icon: CalendarRange },
     { href: "/team-blueprint", label: "Team Blueprint", icon: BookOpen },
     weeklyEvaluationNav,
     { href: "/phone-numbers", label: "Phone number", icon: Phone },
@@ -138,7 +138,6 @@ function personalWorkspaceItems(teamMemberId: string): NavItem[] {
 
 const memberNavItems = (teamMemberId: string): NavItem[] => [
   { href: "/dashboard", label: "My Dashboard", icon: LayoutDashboard },
-  { href: "/year", label: "Year overview", icon: CalendarRange },
   { href: "/team-blueprint", label: "Team Blueprint", icon: BookOpen },
   ...personalWorkspaceItems(teamMemberId).filter((item) => item.href !== "/team-blueprint"),
   { href: "/profile", label: "Account Settings", icon: User },

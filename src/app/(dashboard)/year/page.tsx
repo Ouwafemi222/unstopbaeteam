@@ -4,6 +4,7 @@ import { getUserScope } from "@/lib/auth/scope";
 import { currentYearMonth } from "@/lib/utils/dates";
 import { loadYearOverview } from "@/lib/year/overview";
 import { YearBoard } from "@/components/year/year-board";
+import { MonthActualsBoard } from "@/components/year/month-actuals-board";
 
 export default async function YearPage({
   searchParams,
@@ -18,23 +19,41 @@ export default async function YearPage({
   const requested = Number(params.year);
   const year = Number.isInteger(requested) && requested >= 2020 && requested <= now + 1 ? requested : now;
   const years = [now, now - 1, now - 2, now - 3].filter((value) => value >= 2020);
-  const teamWide = !scope.isScopedMember;
   const supabase = await createClient();
-  const overview = await loadYearOverview(supabase, year, teamWide ? undefined : scope.teamMember?.id);
-  const showMoney = scope.roleSlugs.includes("super_admin") || !teamWide;
+  const mineId = scope.teamMember?.id;
+  const [team, mine] = await Promise.all([
+    loadYearOverview(supabase, year),
+    mineId ? loadYearOverview(supabase, year, mineId) : Promise.resolve(null),
+  ]);
+  const showTeamMoney = scope.roleSlugs.includes("super_admin");
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <div>
         <p className="text-xs font-bold uppercase tracking-wider text-[#7b1e3a]">Full year</p>
         <h1 className="mt-1 text-2xl font-extrabold text-neutral-900">Year overview</h1>
         <p className="mt-1 max-w-2xl text-sm text-neutral-500">
-          {teamWide
-            ? "Every message, account, star, order, and email for the team, split by the month on the record, with a line for each person."
-            : "Your messages, accounts, stars, orders, and emails, split by the month on each record."}
+          Your own year is first. The team overhead is on this page, under your numbers.
         </p>
       </div>
-      <YearBoard overview={overview} years={years} showMoney={showMoney} showPeople={teamWide} />
+
+      {mine && mineId ? (
+        <div className="space-y-4">
+          <YearBoard
+            overview={mine}
+            years={years}
+            showMoney
+            showPeople={false}
+            showPicker={false}
+          />
+          <MonthActualsBoard teamMemberId={mineId} year={year} />
+        </div>
+      ) : null}
+
+      <div className="space-y-4">
+        <h2 className="text-lg font-extrabold text-neutral-900">Team overhead</h2>
+        <YearBoard overview={team} years={years} showMoney={showTeamMoney} showPeople />
+      </div>
     </div>
   );
 }
