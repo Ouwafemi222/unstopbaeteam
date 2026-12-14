@@ -9,6 +9,8 @@ export interface YearCounts {
   stars: number;
   orders: number;
   emails: number;
+  pages: number;
+  gigs: number;
   moneyUsd: number;
 }
 
@@ -30,8 +32,25 @@ export interface YearOverview {
 }
 
 function emptyCounts(): YearCounts {
-  return { messages: 0, accounts: 0, stars: 0, orders: 0, emails: 0, moneyUsd: 0 };
+  return { messages: 0, accounts: 0, stars: 0, orders: 0, emails: 0, pages: 0, gigs: 0, moneyUsd: 0 };
 }
+
+/** 2026 book from the app used before this site. Used when those rows are not in the database yet. */
+const LEGACY_2026_EMAIL = "oluwafemipeter14@gmail.com";
+const LEGACY_2026: [string, number, number, number, number][] = [
+  ["2026-01", 3, 3, 0, 200],
+  ["2026-02", 2, 24, 0, 0],
+  ["2026-03", 3, 7, 0, 0],
+  ["2026-04", 113, 7, 0, 0],
+  ["2026-05", 24, 12, 240, 0],
+  ["2026-06", 33, 20, 200, 0],
+  ["2026-07", 53, 2, 1260, 0],
+  ["2026-08", 60, 2, 160, 0],
+  ["2026-09", 71, 13, 240, 744],
+  ["2026-10", 34, 5, 0, 0],
+  ["2026-11", 17, 5, 0, 0],
+  ["2026-12", 0, 0, 0, 0],
+];
 
 function addCounts(target: YearCounts, key: keyof YearCounts, amount = 1) {
   target[key] += amount;
@@ -70,13 +89,21 @@ export async function loadYearOverview(
 
   let membersQuery = supabase
     .from("team_members")
-    .select("id, full_name, preferred_name")
+    .select("id, full_name, preferred_name, email")
     .is("access_removed_at", null)
     .order("full_name");
   if (memberId) membersQuery = membersQuery.eq("id", memberId);
 
-  const [membersRes, messages, stars, orders, emails, liveAccounts] = await Promise.all([
+  let actualsQuery = supabase
+    .from("member_month_actuals")
+    .select("team_member_id, year_month, book_pages, gigs_written, fiverr_net, outside_income")
+    .gte("year_month", `${year}-01`)
+    .lte("year_month", `${year}-12`);
+  if (memberId) actualsQuery = actualsQuery.eq("team_member_id", memberId);
+
+  const [membersRes, actualsRes, messages, stars, orders, emails, liveAccounts] = await Promise.all([
     membersQuery,
+    actualsQuery,
     pullPages<{ team_member_id: string; received_date: string }>((start, end) => {
       let query = supabase
         .from("messages")
@@ -126,8 +153,9 @@ export async function loadYearOverview(
     }),
   ]);
 
+  const members = membersRes.data ?? [];
   const people = new Map<string, YearPerson>();
-  for (const member of membersRes.data ?? []) {
+  for (const member of members) {
     people.set(member.id, {
       id: member.id,
       fullName: member.full_name,
@@ -171,6 +199,30 @@ export async function loadYearOverview(
     const source = row.opening_date || row.created_at;
     const month = monthIndex(source, year, !row.opening_date);
     bump(row.team_member_id, month, "accounts");
+  }
+
+  const recorded = new Set<string>();
+  if (!actualsRes.error) {
+    for (const row of actualsRes.data ?? []) {
+      recorded.add(row.team_member_id);
+      const month = monthIndex(row.year_month, year, false);
+      bump(row.team_member_id, month, "pages", Number(row.book_pages) || 0);
+      bump(row.team_member_id, month, "gigs", Number(row.gigs_written) || 0);
+      const income = (Number(row.fiverr_net) || 0) + (Number(row.outside_income) || 0);
+      bump(row.team_member_id, month, "moneyUsd", income);
+    }
+  }
+  if (year === 2026) {
+    for (const member of members) {
+      if (recorded.has(member.id)) continue;
+      if ((member.email || "").trim().toLowerCase() !== LEGACY_2026_EMAIL) continue;
+      for (const [stamp, pages, gigs, fiverr, outside] of LEGACY_2026) {
+        const month = monthIndex(stamp, year, false);
+        bump(member.id, month, "pages", pages);
+        bump(member.id, month, "gigs", gigs);
+        bump(member.id, month, "moneyUsd", fiverr + outside);
+      }
+    }
   }
 
   const list = [...people.values()].sort((a, b) => {

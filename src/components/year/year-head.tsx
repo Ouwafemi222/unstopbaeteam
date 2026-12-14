@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Briefcase, CalendarRange, Mail, MessageSquare, Star, Trophy } from "lucide-react";
+import { BookOpen, Briefcase, CalendarRange, Mail, MessageSquare, PenLine, Star, Trophy } from "lucide-react";
 import { formatMoney } from "@/lib/money/earnings";
 import { currentYearMonth } from "@/lib/utils/dates";
 import { YEAR_MONTHS, type YearOverview } from "@/lib/year/overview";
@@ -30,6 +30,8 @@ export function YearHead({
     { label: "5 stars", value: String(overview.totals.stars), icon: Star },
     { label: "Orders", value: String(overview.totals.orders), icon: Trophy },
     { label: "Emails", value: String(overview.totals.emails), icon: Mail },
+    { label: "Pages", value: String(overview.totals.pages), icon: BookOpen },
+    { label: "Gigs", value: String(overview.totals.gigs), icon: PenLine },
   ];
 
   return (
@@ -48,7 +50,7 @@ export function YearHead({
         </Link>
       </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {cards.map((card) => (
           <div key={card.label} className="rounded-xl bg-[#f6e8ec] px-3 py-3">
             <card.icon className="h-4 w-4 text-[#7b1e3a]" />
@@ -61,7 +63,7 @@ export function YearHead({
           <div className="rounded-xl bg-[#5c1228] px-3 py-3 text-white">
             <p className="text-xs font-medium text-white/80">Money in {overview.year}</p>
             <p className="mt-2 text-2xl font-extrabold tabular-nums">{formatMoney(overview.totals.moneyUsd)}</p>
-            <p className="text-[11px] text-white/70">From order dates, in dollars</p>
+            <p className="text-[11px] text-white/70">Orders plus Fiverr and outside income for each month</p>
           </div>
         ) : null}
       </div>

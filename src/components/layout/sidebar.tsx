@@ -97,6 +97,7 @@ const adminNavItems: NavItem[] = [
   { href: "/weekly-activity", label: "Weekly Activity", icon: ClipboardList, permission: "reports.view" },
   { href: "/incentives", label: "Incentives", icon: Gift, superOnly: true, teamLeader: true },
   { href: "/money", label: "Money Made", icon: Banknote, superOnly: true },
+  { href: "/year/summary", label: "Team year summary", icon: FileText, superOnly: true },
   { href: "/reserved-accounts", label: "Reserved Accounts", icon: Archive, superOnly: true },
   { href: "/reports", label: "Reports", icon: FileText, permission: "reports.view" },
   { href: "/fines", label: "Fines & Debts", icon: AlertTriangle, permission: "team_members.view" },

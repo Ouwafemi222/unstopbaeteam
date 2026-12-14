@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { getUserScope } from "@/lib/auth/scope";
 import { currentYearMonth } from "@/lib/utils/dates";
@@ -58,7 +59,17 @@ export default async function YearPage({
       ) : null}
 
       <div className="space-y-4">
-        <h2 className="text-lg font-extrabold text-neutral-900">Team overhead</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-lg font-extrabold text-neutral-900">Team overhead</h2>
+          {showTeamMoney ? (
+            <Link
+              href={`/year/summary?year=${year}`}
+              className="inline-flex items-center rounded-full border border-[#7b1e3a] px-4 py-2 text-sm font-semibold text-[#7b1e3a]"
+            >
+              Team summary PDF
+            </Link>
+          ) : null}
+        </div>
         <YearBoard overview={team} years={years} showMoney={showTeamMoney} showPeople />
       </div>
     </div>

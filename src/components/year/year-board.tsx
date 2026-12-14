@@ -9,6 +9,8 @@ const ROWS: { key: keyof YearCounts; label: string; money?: boolean }[] = [
   { key: "stars", label: "5 stars" },
   { key: "orders", label: "Orders" },
   { key: "emails", label: "Emails" },
+  { key: "pages", label: "Pages" },
+  { key: "gigs", label: "Gigs" },
   { key: "moneyUsd", label: "Money (USD)", money: true },
 ];
 
@@ -23,12 +25,14 @@ export function YearBoard({
   showMoney,
   showPeople,
   showPicker = true,
+  path = "/year",
 }: {
   overview: YearOverview;
   years: number[];
   showMoney: boolean;
   showPeople: boolean;
   showPicker?: boolean;
+  path?: string;
 }) {
   const rows = showMoney ? ROWS : ROWS.filter((row) => !row.money);
 
@@ -39,7 +43,7 @@ export function YearBoard({
           {years.map((year) => (
             <Link
               key={year}
-              href={`/year?year=${year}`}
+              href={`${path}?year=${year}`}
               className={`rounded-full px-3 py-1 text-sm font-semibold ${
                 year === overview.year ? "bg-[#7b1e3a] text-white" : "bg-white text-neutral-600 border"
               }`}
@@ -53,8 +57,8 @@ export function YearBoard({
       <YearHead
         overview={overview}
         title={showPeople ? "The whole team" : "Your year"}
-        detail="Messages, accounts, stars, orders, and emails follow the date on each record, then add up for the month."
-        href={`/year?year=${overview.year}`}
+        detail="Each month adds the records saved here to the pages, gigs, and income already logged for that month."
+        href={`${path}?year=${overview.year}`}
         showMoney={showMoney}
       />
 
@@ -101,6 +105,8 @@ export function YearBoard({
                 <th className="p-3 text-right font-medium">5 stars</th>
                 <th className="p-3 text-right font-medium">Orders</th>
                 <th className="p-3 text-right font-medium">Emails</th>
+                <th className="p-3 text-right font-medium">Pages</th>
+                <th className="p-3 text-right font-medium">Gigs</th>
                 {showMoney ? <th className="p-3 text-right font-medium">Money</th> : null}
               </tr>
             </thead>
@@ -119,6 +125,8 @@ export function YearBoard({
                   <td className="p-3 text-right tabular-nums">{person.totals.stars}</td>
                   <td className="p-3 text-right tabular-nums">{person.totals.orders}</td>
                   <td className="p-3 text-right tabular-nums">{person.totals.emails}</td>
+                  <td className="p-3 text-right tabular-nums">{person.totals.pages}</td>
+                  <td className="p-3 text-right tabular-nums">{person.totals.gigs}</td>
                   {showMoney ? (
                     <td className="p-3 text-right font-semibold tabular-nums">
                       {formatMoney(person.totals.moneyUsd)}

@@ -1,9 +1,9 @@
 import type { YearOverview } from "@/lib/year/overview";
 import { YEAR_MONTHS } from "@/lib/year/overview";
 
-const PAGE_W = 595.28;
-const PAGE_H = 841.89;
-const BURGUNDY = "0.482 0.118 0.227";
+export const PAGE_W = 595.28;
+export const PAGE_H = 841.89;
+export const BURGUNDY = "0.482 0.118 0.227";
 
 function esc(value: string) {
   return value
@@ -13,20 +13,20 @@ function esc(value: string) {
     .replace(/\)/g, "\\)");
 }
 
-function money(amount: number) {
+export function money(amount: number) {
   const rounded = Math.round(amount * 100) / 100;
   return `$${rounded.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
-function text(font: "F1" | "F2" | "F3", size: number, x: number, y: number, value: string, color = "0 0 0") {
+export function text(font: "F1" | "F2" | "F3", size: number, x: number, y: number, value: string, color = "0 0 0") {
   return `BT\n${color} rg\n/${font} ${size} Tf\n1 0 0 1 ${x.toFixed(2)} ${y.toFixed(2)} Tm\n(${esc(value)}) Tj\nET\n`;
 }
 
-function fill(color: string, x: number, y: number, w: number, h: number) {
+export function fill(color: string, x: number, y: number, w: number, h: number) {
   return `${color} rg\n${x.toFixed(2)} ${y.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re\nf\n`;
 }
 
-function line(x1: number, y1: number, x2: number, y2: number) {
+export function line(x1: number, y1: number, x2: number, y2: number) {
   return `0.48 0.12 0.23 RG\n0.8 w\n${x1.toFixed(2)} ${y1.toFixed(2)} m\n${x2.toFixed(2)} ${y2.toFixed(2)} l\nS\n`;
 }
 
@@ -59,6 +59,8 @@ export function buildOfficialYearPdf(input: {
     ["Accounts", String(person?.accountsLive ?? overview.accountsLive)],
     ["5 stars", String(totals.stars)],
     ["Orders", String(totals.orders)],
+    ["Pages", String(totals.pages)],
+    ["Gigs", String(totals.gigs)],
     ["Money", money(totals.moneyUsd)],
   ];
   cards.forEach((card, index) => {
@@ -71,9 +73,9 @@ export function buildOfficialYearPdf(input: {
 
   let y = 540;
   ops.push(text("F2", 9, 40, y, "Month", BURGUNDY));
-  const heads = ["Messages", "Accounts", "Stars", "Orders", "Emails", "Money"];
+  const heads = ["Msg", "Accts", "Stars", "Orders", "Emails", "Pages", "Gigs", "Money"];
   heads.forEach((head, index) => {
-    ops.push(text("F2", 8, 120 + index * 64, y, head, BURGUNDY));
+    ops.push(text("F2", 7, 108 + index * 56, y, head, BURGUNDY));
   });
   y -= 8;
   ops.push(line(40, y, 555, y));
@@ -89,10 +91,12 @@ export function buildOfficialYearPdf(input: {
       String(month?.stars ?? 0),
       String(month?.orders ?? 0),
       String(month?.emails ?? 0),
+      String(month?.pages ?? 0),
+      String(month?.gigs ?? 0),
       money(month?.moneyUsd ?? 0),
     ];
     values.forEach((value, col) => {
-      ops.push(text("F1", 8, 120 + col * 64, y, value));
+      ops.push(text("F1", 7, 108 + col * 56, y, value));
     });
     y -= 16;
   });
@@ -106,10 +110,12 @@ export function buildOfficialYearPdf(input: {
     String(totals.stars),
     String(totals.orders),
     String(totals.emails),
+    String(totals.pages),
+    String(totals.gigs),
     money(totals.moneyUsd),
   ];
   yearValues.forEach((value, col) => {
-    ops.push(text("F2", 8, 120 + col * 64, y, value));
+    ops.push(text("F2", 7, 108 + col * 56, y, value));
   });
 
   ops.push(text("F1", 9, 40, 168, "Authorised and signed for UNSTOPPABLE TEAM"));
@@ -120,20 +126,28 @@ export function buildOfficialYearPdf(input: {
   ops.push(text("F1", 8, 40, 72, "This is an official record. The signature above is the Super Admin by default."));
   ops.push(text("F1", 8, 40, 48, "UNSTOPPABLE TEAM  ·  Africa/Lagos"));
 
-  return renderPdf(ops.join(""));
+  return encodePdf([ops.join("")]);
 }
 
-function renderPdf(stream: string) {
-  const body = stream.endsWith("\n") ? stream : `${stream}\n`;
+export function encodePdf(pages: string[]) {
+  const streams = pages.map((stream) => (stream.endsWith("\n") ? stream : `${stream}\n`));
+  const fontStart = 3;
+  const pageObjectStart = 6;
+  const kids = streams.map((_, index) => `${pageObjectStart + index * 2} 0 R`).join(" ");
   const objects = [
     "<< /Type /Catalog /Pages 2 0 R >>",
-    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PAGE_W} ${PAGE_H}] /Contents 7 0 R /Resources << /Font << /F1 4 0 R /F2 5 0 R /F3 6 0 R >> >> >>`,
+    `<< /Type /Pages /Kids [${kids}] /Count ${streams.length} >>`,
     "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
     "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>",
     "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique >>",
-    `<< /Length ${body.length} >>\nstream\n${body}endstream`,
   ];
+  streams.forEach((body, index) => {
+    const contentId = pageObjectStart + index * 2 + 1;
+    objects.push(
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PAGE_W} ${PAGE_H}] /Contents ${contentId} 0 R /Resources << /Font << /F1 ${fontStart} 0 R /F2 ${fontStart + 1} 0 R /F3 ${fontStart + 2} 0 R >> >> >>`
+    );
+    objects.push(`<< /Length ${body.length} >>\nstream\n${body}endstream`);
+  });
 
   let out = "%PDF-1.4\n";
   const offsets = [0];

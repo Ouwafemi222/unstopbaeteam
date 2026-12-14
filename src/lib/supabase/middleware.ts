@@ -16,6 +16,7 @@ const ADMIN_ONLY_PREFIXES = [
   "/weekly-activity",
   "/team-prospects",
   "/money",
+  "/year/summary",
   "/reserved-accounts",
   "/removed-members",
   "/services",
