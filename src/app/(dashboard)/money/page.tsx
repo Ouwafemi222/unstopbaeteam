@@ -113,18 +113,6 @@ export default async function MoneyMadePage({ searchParams }: Props) {
     byMember.set(order.team_member_id, list);
   }
 
-  const { data: actualRows } = await supabase
-    .from("member_month_actuals")
-    .select("team_member_id, fiverr_net, outside_income")
-    .eq("year_month", yearMonth);
-  const actualByMember = new Map<string, { fiverr: number; outside: number }>();
-  for (const row of actualRows ?? []) {
-    actualByMember.set(row.team_member_id, {
-      fiverr: Number(row.fiverr_net) || 0,
-      outside: Number(row.outside_income) || 0,
-    });
-  }
-
   const myMemberId = scope.teamMember?.id ?? null;
 
   const rows: MoneyMemberRow[] = (members ?? []).map((m) => {
@@ -145,37 +133,6 @@ export default async function MoneyMadePage({ searchParams }: Props) {
       else fiverrNet += usd;
     }
 
-    const actual = actualByMember.get(m.id);
-    const recordEntries = [];
-    if (actual && actual.fiverr > 0) {
-      fiverrNet += actual.fiverr;
-      netUsd += actual.fiverr;
-      gross += actual.fiverr;
-      recordEntries.push({
-        id: `${m.id}-fiverr-record`,
-        receivedDate: `${yearMonth}-01`,
-        amount: actual.fiverr,
-        currency: "USD",
-        paymentSource: "fiverr",
-        feeAmount: 0,
-        gigName: "Monthly record",
-      });
-    }
-    if (actual && actual.outside > 0) {
-      outsideUsd += actual.outside;
-      netUsd += actual.outside;
-      gross += actual.outside;
-      recordEntries.push({
-        id: `${m.id}-outside-record`,
-        receivedDate: `${yearMonth}-01`,
-        amount: actual.outside,
-        currency: "USD",
-        paymentSource: "outside",
-        feeAmount: 0,
-        gigName: "Monthly record",
-      });
-    }
-
     return {
       memberId: m.id,
       fullName: m.full_name,
@@ -187,18 +144,15 @@ export default async function MoneyMadePage({ searchParams }: Props) {
       fiverrNet,
       outsideNgn: outsideUsd,
       weeksWithMoney: mine.length,
-      entries: [
-        ...recordEntries,
-        ...mine.map((order) => ({
-          id: order.id,
-          receivedDate: order.received_date,
-          amount: Number(order.order_amount),
-          currency: order.currency || "USD",
-          paymentSource: order.payment_source,
-          feeAmount: Number(order.fee_amount ?? 0),
-          gigName: order.gig_name,
-        })),
-      ],
+      entries: mine.map((order) => ({
+        id: order.id,
+        receivedDate: order.received_date,
+        amount: Number(order.order_amount),
+        currency: order.currency || "USD",
+        paymentSource: order.payment_source,
+        feeAmount: Number(order.fee_amount ?? 0),
+        gigName: order.gig_name,
+      })),
     };
   });
 

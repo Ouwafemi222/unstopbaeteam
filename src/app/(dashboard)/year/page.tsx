@@ -4,7 +4,6 @@ import { getUserScope } from "@/lib/auth/scope";
 import { currentYearMonth } from "@/lib/utils/dates";
 import { loadYearOverview } from "@/lib/year/overview";
 import { YearBoard } from "@/components/year/year-board";
-import { MonthActualsBoard } from "@/components/year/month-actuals-board";
 
 export default async function YearPage({
   searchParams,
@@ -39,6 +38,15 @@ export default async function YearPage({
 
       {mine && mineId ? (
         <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-lg font-extrabold text-neutral-900">Your year</h2>
+            <a
+              href={`/api/year/record?year=${year}`}
+              className="inline-flex items-center rounded-full bg-[#7b1e3a] px-4 py-2 text-sm font-semibold text-white"
+            >
+              Download official PDF
+            </a>
+          </div>
           <YearBoard
             overview={mine}
             years={years}
@@ -46,7 +54,6 @@ export default async function YearPage({
             showPeople={false}
             showPicker={false}
           />
-          <MonthActualsBoard teamMemberId={mineId} year={year} />
         </div>
       ) : null}
 

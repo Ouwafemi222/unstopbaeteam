@@ -9,8 +9,6 @@ const ROWS: { key: keyof YearCounts; label: string; money?: boolean }[] = [
   { key: "stars", label: "5 stars" },
   { key: "orders", label: "Orders" },
   { key: "emails", label: "Emails" },
-  { key: "pages", label: "Book pages" },
-  { key: "gigs", label: "Gigs written" },
   { key: "moneyUsd", label: "Money (USD)", money: true },
 ];
 
@@ -103,8 +101,6 @@ export function YearBoard({
                 <th className="p-3 text-right font-medium">5 stars</th>
                 <th className="p-3 text-right font-medium">Orders</th>
                 <th className="p-3 text-right font-medium">Emails</th>
-                <th className="p-3 text-right font-medium">Pages</th>
-                <th className="p-3 text-right font-medium">Gigs</th>
                 {showMoney ? <th className="p-3 text-right font-medium">Money</th> : null}
               </tr>
             </thead>
@@ -123,8 +119,6 @@ export function YearBoard({
                   <td className="p-3 text-right tabular-nums">{person.totals.stars}</td>
                   <td className="p-3 text-right tabular-nums">{person.totals.orders}</td>
                   <td className="p-3 text-right tabular-nums">{person.totals.emails}</td>
-                  <td className="p-3 text-right tabular-nums">{person.totals.pages}</td>
-                  <td className="p-3 text-right tabular-nums">{person.totals.gigs}</td>
                   {showMoney ? (
                     <td className="p-3 text-right font-semibold tabular-nums">
                       {formatMoney(person.totals.moneyUsd)}

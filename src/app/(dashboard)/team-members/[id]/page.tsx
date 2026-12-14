@@ -9,9 +9,8 @@ import { MemberMonthlyPlanPanel } from "@/components/members/member-monthly-plan
 import { MemberPresenceCard } from "@/components/members/member-presence-card";
 import { PersonalDashboard } from "@/components/dashboard/personal-dashboard";
 import { MemberAccessPanel } from "@/components/members/member-access-panel";
-import { MonthActualsBoard } from "@/components/year/month-actuals-board";
 import { getMessageServiceLabel } from "@/lib/utils";
-import { getDateRange, currentYearMonth } from "@/lib/utils/dates";
+import { getDateRange } from "@/lib/utils/dates";
 import { buildMemberActivityFeed } from "@/lib/members/activity-feed";
 import type { MemberWeeklyEarning, MemberMonthlyPlan } from "@/types/database";
 
@@ -147,8 +146,6 @@ export default async function TeamMemberDetailPage({ params, searchParams }: Pro
       {scope.isAdmin && (
         <MemberPresenceCard presence={presence} memberName={member.full_name} />
       )}
-
-      <MonthActualsBoard teamMemberId={member.id} year={Number(currentYearMonth().slice(0, 4))} />
 
       <PersonalDashboard
         member={member}
