@@ -76,7 +76,7 @@ function ChatBackdrop({
           <div className="h-full w-1/2 bg-cover bg-center" style={{ backgroundImage: `url("${right}")` }} />
         </div>
       )}
-      <div className="absolute inset-0 bg-white/40" />
+      <div className="chat-wallpaper-veil absolute inset-0" />
     </div>
   );
 }
