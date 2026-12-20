@@ -24,8 +24,6 @@ import {
   Upload,
   Menu,
   X,
-  Laptop,
-  Smartphone,
   AlertTriangle,
   Target,
   HandCoins,
@@ -45,6 +43,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { LogoutArtIcon, NavArt } from "@/components/layout/nav-illustrations";
+import { UtMark } from "@/components/brand/ut-mark";
 import { useChatUnread } from "@/components/chat/chat-unread";
 import { useFriendRequests } from "@/components/chat/friend-requests";
 import { Button } from "@/components/ui/button";
@@ -373,12 +372,7 @@ export function Sidebar({
           collapsed && !mobile && "justify-center px-2"
         )}
       >
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#7b1e3a] shadow-md shadow-[#7b1e3a]/25">
-          <div className="relative">
-            <Laptop className="h-4 w-4 text-white" />
-            <Smartphone className="absolute -bottom-1 -right-1 h-2.5 w-2.5 text-rose-200" />
-          </div>
-        </div>
+        <UtMark className="h-10 w-10 text-sm" />
         {(!collapsed || mobile) && (
           <div className="min-w-0">
             <p className="text-sm font-bold text-[#5c1228] leading-tight tracking-wide">UNSTOPPABLE</p>

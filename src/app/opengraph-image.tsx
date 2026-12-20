@@ -15,7 +15,7 @@ export default function OpenGraphImage() {
           flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
-          background: "linear-gradient(135deg, #14532d 0%, #16a34a 40%, #f59e0b 100%)",
+          background: "#5c1228",
           color: "white",
           fontFamily: "system-ui, sans-serif",
         }}
@@ -28,13 +28,16 @@ export default function OpenGraphImage() {
             width: 120,
             height: 120,
             borderRadius: 28,
-            background: "rgba(255,255,255,0.15)",
-            fontSize: 72,
-            fontWeight: 800,
+            background: "#5c1228",
+            border: "4px solid #e4c48a",
+            fontSize: 56,
+            fontWeight: 700,
+            letterSpacing: 2,
+            fontFamily: "Georgia, Times New Roman, serif",
             marginBottom: 32,
           }}
         >
-          U
+          UT
         </div>
         <div style={{ fontSize: 72, fontWeight: 800, letterSpacing: 2 }}>UNSTOPPABLE TEAM</div>
         <div style={{ fontSize: 28, marginTop: 16, opacity: 0.9 }}>

@@ -3,7 +3,8 @@
 import { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Laptop, Smartphone, Loader2, CheckCircle2, Mail, AlertCircle } from "lucide-react";
+import { Loader2, CheckCircle2, Mail, AlertCircle } from "lucide-react";
+import { UtMark } from "@/components/brand/ut-mark";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -153,10 +154,7 @@ function LoginForm() {
       <div className="flex flex-1 items-center justify-center p-8 bg-neutral-50">
         <div className="w-full max-w-md">
           <div className="lg:hidden flex items-center gap-3 mb-8">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-brand-green to-brand-orange">
-              <Laptop className="h-6 w-6 text-white" />
-              <Smartphone className="h-4 w-4 -ml-1 text-white" />
-            </div>
+            <UtMark className="h-12 w-12 text-base" />
             <div>
               <p className="text-lg font-bold text-neutral-900">UNSTOPPABLE</p>
               <p className="text-sm font-semibold text-brand-green">TEAM</p>

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import { Laptop, Smartphone } from "lucide-react";
+import { UtMark } from "@/components/brand/ut-mark";
 
 const TEAM_PHOTOS = [
   { src: "/team/team-1.png", alt: "Unstoppable Team group photo 1" },
@@ -72,10 +72,7 @@ export function TeamPhotoShowcase() {
       {/* Branding */}
       <div className="relative z-20 mt-auto p-10">
         <div className="flex items-center gap-3 mb-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/15 backdrop-blur-md ring-1 ring-white/25">
-            <Laptop className="h-6 w-6 text-white" />
-            <Smartphone className="h-3.5 w-3.5 -ml-1 text-white" />
-          </div>
+          <UtMark className="h-12 w-12 text-base" />
           <div>
             <p className="text-xl font-bold text-white leading-tight drop-shadow-sm">UNSTOPPABLE</p>
             <p className="text-sm font-semibold text-brand-orange-light">TEAM</p>

@@ -13,11 +13,22 @@ export default function AppleIcon() {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          background: "linear-gradient(135deg, #16a34a 0%, #f59e0b 100%)",
+          background: "#5c1228",
           borderRadius: 36,
+          border: "8px solid #e4c48a",
         }}
       >
-        <div style={{ color: "white", fontSize: 96, fontWeight: 800, letterSpacing: -2 }}>U</div>
+        <div
+          style={{
+            color: "#f6e8ec",
+            fontSize: 78,
+            fontWeight: 700,
+            letterSpacing: 2,
+            fontFamily: "Georgia, Times New Roman, serif",
+          }}
+        >
+          UT
+        </div>
       </div>
     ),
     { ...size }
