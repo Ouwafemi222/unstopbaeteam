@@ -240,7 +240,7 @@ export async function PersonalDashboard({
   return (
     <div className="space-y-6">
       {/* Hero */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand-green via-[#15803d] to-brand-orange shadow-xl">
+      <div className="relative overflow-hidden rounded-2xl border border-[#f0c14b]/25 bg-gradient-to-br from-[#040b18] via-[#0b1d3a] to-[#12305f] shadow-xl">
         <div className="absolute inset-0 opacity-[0.12] bg-[radial-gradient(circle_at_20%_30%,white,transparent_45%),radial-gradient(circle_at_80%_70%,white,transparent_40%)]" />
         <div className="absolute -right-8 -top-8 h-40 w-40 rounded-full bg-white/10 blur-2xl" />
         <div className="absolute -left-4 bottom-0 h-32 w-32 rounded-full bg-brand-orange/30 blur-2xl" />
@@ -292,7 +292,7 @@ export async function PersonalDashboard({
             </div>
             {showEditLink && (
               <Link href={`/team-members/${member.id}/edit`}>
-                <Button variant="secondary" className="bg-white/95 hover:bg-white text-brand-green-dark shadow-md">
+                <Button variant="secondary" className="bg-[#f0c14b] hover:bg-[#d4a017] text-[#071833] shadow-md">
                   <Edit className="h-4 w-4" /> Edit Profile
                 </Button>
               </Link>
@@ -322,20 +322,20 @@ export async function PersonalDashboard({
           {
             label: "Active Accounts",
             value: activeAccounts,
-            color: "from-emerald-500/10 to-emerald-500/5",
-            iconColor: "text-emerald-600",
+            color: "from-[#12243f] to-[#0c1a30]",
+            iconColor: "text-[#f0c14b]",
           },
           {
             label: "Messages Last Month",
             value: messagesLastMonth ?? 0,
-            color: "from-blue-500/10 to-blue-500/5",
-            iconColor: "text-blue-600",
+            color: "from-[#12243f] to-[#0c1a30]",
+            iconColor: "text-[#f0c14b]",
           },
           {
             label: "Msgs per Account",
             value: accountList.length > 0 ? (messageList.length / accountList.length).toFixed(1) : "0",
-            color: "from-violet-500/10 to-violet-500/5",
-            iconColor: "text-violet-600",
+            color: "from-[#12243f] to-[#0c1a30]",
+            iconColor: "text-[#f0c14b]",
           },
         ].map((stat) => (
           <Card key={stat.label} className={`border-0 shadow-sm bg-gradient-to-br ${stat.color}`}>

@@ -313,7 +313,7 @@ export function MemberMonthlyPlanPanel({
     <div className="space-y-8">
       {/* Hero / header */}
       {variant === "page" ? (
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-neutral-900 via-brand-green-dark to-brand-green shadow-lg">
+        <div className="relative overflow-hidden rounded-2xl border border-[#f0c14b]/25 bg-gradient-to-br from-[#040b18] via-[#0b1d3a] to-[#12305f] shadow-lg">
           <div className="absolute inset-0 opacity-20 bg-[radial-gradient(circle_at_80%_20%,#fff,transparent_50%)]" />
           <div className="relative p-6 md:p-8 flex flex-col md:flex-row md:items-end justify-between gap-6">
             <div className="space-y-2">

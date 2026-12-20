@@ -604,7 +604,11 @@ body {
 [class*="from-[#5c1228]"],
 [class*="via-[#7b1e3a]"],
 [class*="from-[#7b1e3a]"],
-[class*="to-[#3d0c1c]"] {
+[class*="to-[#3d0c1c]"],
+[class*="via-[#15803d]"],
+[class*="from-emerald-950"],
+[class*="to-emerald-800"],
+[class*="from-emerald-800"] {
   background-image: linear-gradient(to bottom right, #040b18, #0b1d3a, #12305f) !important;
 }
 
