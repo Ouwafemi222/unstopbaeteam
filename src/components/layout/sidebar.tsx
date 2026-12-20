@@ -116,6 +116,7 @@ function personalWorkspaceItems(teamMemberId: string): NavItem[] {
     weeklyEvaluationNav,
     { href: "/phone-numbers", label: "Phone number", icon: Phone },
     { href: "/my-accounts", label: "My Fiverr Accounts", icon: Briefcase },
+    { href: "/level-accounts", label: "Level account", icon: Trophy },
     { href: "/my-messages", label: "My Messages", icon: MessageSquare },
     { href: "/my-emails", label: "My Emails", icon: Mail },
     { href: "/my-orders", label: "My Orders", icon: Trophy },

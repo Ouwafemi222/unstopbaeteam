@@ -475,6 +475,7 @@ export function artKey(href: string) {
   if (href.startsWith("/team-blueprint")) return "book";
   if (href.startsWith("/weekly-evaluation")) return "eval";
   if (href.startsWith("/phone-numbers")) return "phone";
+  if (href.startsWith("/level-accounts")) return "orders";
   if (href.startsWith("/my-accounts") || href === "/accounts" || href.startsWith("/accounts/")) return "accounts";
   if (href.startsWith("/my-messages") || href === "/messages" || href.startsWith("/messages/")) return "messages";
   if (href.startsWith("/chat-oversight")) return "oversight";

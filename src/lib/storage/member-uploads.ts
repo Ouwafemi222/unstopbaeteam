@@ -22,6 +22,11 @@ export function messageScreenshotPath(teamMemberId: string, ext: string) {
   return `messages/${teamMemberId}/${Date.now()}.${safeExt}`;
 }
 
+export function levelAccountEvidencePath(teamMemberId: string, accountId: string, ext: string) {
+  const safeExt = ext.replace(/[^a-z0-9]/gi, "").toLowerCase() || "webp";
+  return `level-accounts/${teamMemberId}/${accountId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${safeExt}`;
+}
+
 export function accountVerificationScreenshotPath(
   teamMemberId: string,
   accountId: string,
