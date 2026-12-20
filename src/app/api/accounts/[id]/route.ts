@@ -12,6 +12,7 @@ const EDITABLE = [
   "opening_date",
   "opening_time",
   "status",
+  "seller_level",
   "archived_at",
   "rate_amount",
   "rate_currency",
@@ -73,6 +74,12 @@ export async function PATCH(
   for (const key of EDITABLE) {
     if (key in body) changes[key] = body[key];
   }
+  if ("seller_level" in changes) {
+    const level = changes.seller_level;
+    if (level !== null && level !== "new_seller" && level !== "level_1" && level !== "level_2" && level !== "top_rated") {
+      return NextResponse.json({ error: "Choose New seller, Level 1, Level 2, or Top Rated." }, { status: 400 });
+    }
+  }
   changes.username = body.username.trim();
   if (owns && !canEditAny) changes.team_member_id = account.team_member_id;
 
@@ -85,7 +92,17 @@ export async function PATCH(
     .select("id")
     .maybeSingle();
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) {
+    const missing = error.message.toLowerCase().includes("seller_level");
+    return NextResponse.json(
+      {
+        error: missing
+          ? "Run the seller level SQL in Supabase, then save the level again."
+          : error.message,
+      },
+      { status: 500 }
+    );
+  }
   if (!updated) {
     return NextResponse.json(
       { error: "The account could not be saved. Run the account-edit SQL in Supabase, then try again." },

@@ -25,6 +25,7 @@ import type { ParsedAccountFromOcr } from "@/lib/forecast/account-ocr-parse";
 import { matchCountryFromHint } from "@/lib/countries/picker";
 import { hasPokerBot, isServiceUuid, loadActiveServices, POKER_BOT_NAME, POKER_BOT_SLUG } from "@/lib/services/poker-bot";
 import type { TeamMember, Country, FiverrAccount, Service } from "@/types/database";
+import { SELLER_LEVELS, missingSellerLevelColumn } from "@/lib/accounts/seller-level";
 
 interface AccountFormProps {
   mode: "create" | "edit";
@@ -43,6 +44,7 @@ interface FormValues {
   phone: string;
   country_id: string;
   status: string;
+  seller_level: string;
   opening_date: string;
   opening_time: string;
   rate_amount: string;
@@ -65,6 +67,7 @@ function valuesFromAccount(account?: FiverrAccount, lockedTeamMemberId?: string)
     phone: account?.phone ?? "",
     country_id: account?.country_id ?? "",
     status: account?.status ?? "new",
+    seller_level: account?.seller_level ?? "new_seller",
     opening_date: account?.opening_date ?? "",
     opening_time: account?.opening_time?.slice(0, 5) ?? "",
     rate_amount: account?.rate_amount != null ? String(account.rate_amount) : "",
@@ -226,6 +229,7 @@ export function AccountForm({
         opening_date: parsed.opening_date,
         opening_time: parsed.opening_time,
         status: "new",
+        seller_level: "new_seller",
         rate_amount: parsed.rate_amount,
         rate_currency: parsed.rate_currency ?? "USD",
         secret_question: parsed.secret_question,
@@ -241,7 +245,16 @@ export function AccountForm({
       };
     });
 
-    const { data, error } = await supabase.from("fiverr_accounts").insert(payloads).select("id, username");
+    let { data, error } = await supabase.from("fiverr_accounts").insert(payloads).select("id, username");
+    if (error && missingSellerLevelColumn(error.message)) {
+      const withoutLevel = payloads.map(({ seller_level: _level, ...row }) => row);
+      const retry = await supabase.from("fiverr_accounts").insert(withoutLevel).select("id, username");
+      data = retry.data;
+      error = retry.error;
+      if (!error) {
+        toast.message("Accounts saved. Run the seller level SQL so Level 1, Level 2, and Top Rated stay recorded.");
+      }
+    }
     if (error) {
       toast.error(error.message);
       setLoading(false);
@@ -338,6 +351,7 @@ export function AccountForm({
       opening_date: (form.get("opening_date") as string) || null,
       opening_time: (form.get("opening_time") as string) || null,
       status,
+      seller_level: (form.get("seller_level") as string) || "new_seller",
       archived_at:
         status === "blocked" || status === "archived"
           ? account?.archived_at ?? new Date().toISOString()
@@ -370,13 +384,27 @@ export function AccountForm({
     };
 
     if (mode === "create") {
-      const { data, error } = await supabase.from("fiverr_accounts").insert({
+      let { data, error } = await supabase.from("fiverr_accounts").insert({
         ...payload,
         verification_screenshot_paths: [],
         created_by: user?.id,
       }).select().single();
 
-      if (error) { toast.error(error.message); setLoading(false); return; }
+      if (error && missingSellerLevelColumn(error.message)) {
+        const { seller_level: _level, ...withoutLevel } = payload;
+        const retry = await supabase.from("fiverr_accounts").insert({
+          ...withoutLevel,
+          verification_screenshot_paths: [],
+          created_by: user?.id,
+        }).select().single();
+        data = retry.data;
+        error = retry.error;
+        if (!error) {
+          toast.message("Account saved. Run the seller level SQL so the level stays recorded.");
+        }
+      }
+
+      if (error || !data) { toast.error(error?.message ?? "Could not save this account"); setLoading(false); return; }
 
       if (pendingScreenshots.length > 0) {
         const paths = await uploadVerificationScreenshots(
@@ -446,11 +474,24 @@ export function AccountForm({
           return;
         }
       } else {
-        const { data: updated, error } = await supabase
+        let { data: updated, error } = await supabase
           .from("fiverr_accounts")
           .update(changes)
           .eq("id", account.id)
           .select("id");
+        if (error && missingSellerLevelColumn(error.message)) {
+          const { seller_level: _level, ...withoutLevel } = changes;
+          const retry = await supabase
+            .from("fiverr_accounts")
+            .update(withoutLevel)
+            .eq("id", account.id)
+            .select("id");
+          updated = retry.data;
+          error = retry.error;
+          if (!error && updated?.length) {
+            toast.message("Account saved. Run the seller level SQL so the level stays recorded.");
+          }
+        }
         if (error || !updated?.length) {
           toast.error(error?.message ?? "Could not update this account");
           setLoading(false);
@@ -659,6 +700,17 @@ export function AccountForm({
                     <option value="closed">Closed</option>
                   </Select>
                 </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="seller_level">Seller level</Label>
+                <Select id="seller_level" name="seller_level" defaultValue={v.seller_level}>
+                  {SELLER_LEVELS.map((level) => (
+                    <option key={level.value} value={level.value}>
+                      {level.label}
+                    </option>
+                  ))}
+                </Select>
+                <p className="text-xs text-neutral-500">Record the Fiverr level on this account: Level 1, Level 2, or Top Rated.</p>
               </div>
               <div className="grid sm:grid-cols-2 gap-4">
                 <DateInput

@@ -4,7 +4,8 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Ban, Pencil, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { AccountStatusBadge } from "@/components/shared/status-badges";
+import { AccountStatusBadge, SellerLevelBadge } from "@/components/shared/status-badges";
+import { sellerLevelLabel } from "@/lib/accounts/seller-level";
 import {
   BlockAccountButton,
   RestoreAccountButton,
@@ -37,6 +38,7 @@ function matches(account: FiverrAccount, query: string) {
     account.proxy_code,
     account.written_service,
     account.service?.name,
+    sellerLevelLabel(account.seller_level),
     countryLabel(account),
   ]
     .filter(Boolean)
@@ -116,6 +118,7 @@ export function MemberAccountsBrowser({
                 <th className="p-3 font-medium">Country</th>
                 <th className="p-3 font-medium">Proxy</th>
                 <th className="p-3 font-medium">Status</th>
+                <th className="p-3 font-medium">Seller level</th>
                 <th className="p-3 font-medium">Opened</th>
                 <th className="p-3 font-medium">Actions</th>
               </tr>
@@ -146,6 +149,9 @@ export function MemberAccountsBrowser({
                     </td>
                     <td className="p-3">
                       <AccountStatusBadge status={acc.status} />
+                    </td>
+                    <td className="p-3">
+                      <SellerLevelBadge level={acc.seller_level} />
                     </td>
                     <td className="p-3">{formatDate(acc.opening_date)}</td>
                     <td className="p-3">

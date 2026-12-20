@@ -134,6 +134,7 @@ export interface FiverrAccount {
   opening_date: string | null;
   opening_time: string | null;
   status: AccountStatus;
+  seller_level?: "new_seller" | "level_1" | "level_2" | "top_rated" | null;
   account_type: string | null;
   rate_amount: number | null;
   rate_currency: string | null;

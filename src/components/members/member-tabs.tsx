@@ -6,7 +6,7 @@ import { Plus, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { AccountStatusBadge } from "@/components/shared/status-badges";
+import { AccountStatusBadge, SellerLevelBadge } from "@/components/shared/status-badges";
 import { formatDate, formatDateTime, getMessageServiceLabel } from "@/lib/utils";
 import { MESSAGE_STATUS_LABELS } from "@/lib/utils/dates";
 import { MemberActivityFeed } from "@/components/members/member-activity-feed";
@@ -192,6 +192,7 @@ export function MemberTabs({
                   <th className="p-3 font-medium">Email</th>
                   <th className="p-3 font-medium">Country</th>
                   <th className="p-3 font-medium">Status</th>
+                  <th className="p-3 font-medium">Seller level</th>
                   <th className="p-3 font-medium">Opened</th>
                   {canManageAccounts && !readOnly && <th className="p-3 font-medium">Actions</th>}
                 </tr>
@@ -211,6 +212,7 @@ export function MemberTabs({
                     <td className="p-3">{acc.email ?? "—"}</td>
                     <td className="p-3">{(acc.country as { flag_emoji: string; name: string })?.flag_emoji} {(acc.country as { name: string })?.name ?? "—"}</td>
                     <td className="p-3"><AccountStatusBadge status={acc.status} /></td>
+                    <td className="p-3"><SellerLevelBadge level={acc.seller_level} /></td>
                     <td className="p-3">{formatDate(acc.opening_date)}</td>
                     {canManageAccounts && !readOnly && (
                       <td className="p-3">

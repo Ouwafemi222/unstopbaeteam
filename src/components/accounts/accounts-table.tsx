@@ -5,7 +5,8 @@ import Link from "next/link";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { AccountStatusBadge } from "@/components/shared/status-badges";
+import { AccountStatusBadge, SellerLevelBadge } from "@/components/shared/status-badges";
+import { SELLER_LEVELS } from "@/lib/accounts/seller-level";
 import { formatDate } from "@/lib/utils";
 import { Download, Search } from "lucide-react";
 import type { FiverrAccount, TeamMember, Country } from "@/types/database";
@@ -19,6 +20,7 @@ interface AccountsTableProps {
 export function AccountsTable({ accounts, members, countries }: AccountsTableProps) {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
+  const [levelFilter, setLevelFilter] = useState("");
   const [memberFilter, setMemberFilter] = useState("");
   const [countryFilter, setCountryFilter] = useState("");
 
@@ -36,17 +38,18 @@ export function AccountsTable({ accounts, members, countries }: AccountsTablePro
         if (!match) return false;
       }
       if (statusFilter && acc.status !== statusFilter) return false;
+      if (levelFilter && (acc.seller_level ?? "new_seller") !== levelFilter) return false;
       if (memberFilter && acc.team_member_id !== memberFilter) return false;
       if (countryFilter && acc.country_id !== countryFilter) return false;
       return true;
     });
-  }, [accounts, search, statusFilter, memberFilter, countryFilter]);
+  }, [accounts, search, statusFilter, levelFilter, memberFilter, countryFilter]);
 
   function exportCSV() {
-    const headers = ["Member", "Username", "Email", "Phone", "Country", "Opening Date", "Status", "Rate"];
+    const headers = ["Member", "Username", "Email", "Phone", "Country", "Opening Date", "Status", "Seller level", "Rate"];
     const rows = filtered.map((a) => [
       a.team_member?.full_name, a.username, a.email, a.phone,
-      a.country?.name, a.opening_date, a.status,
+      a.country?.name, a.opening_date, a.status, a.seller_level ?? "",
       a.rate_amount ? `${a.rate_currency} ${a.rate_amount}` : "",
     ]);
     const csv = [headers, ...rows].map((r) => r.join(",")).join("\n");
@@ -82,6 +85,12 @@ export function AccountsTable({ accounts, members, countries }: AccountsTablePro
           <option value="suspended">Suspended</option>
           <option value="blocked">Blocked</option>
         </Select>
+        <Select value={levelFilter} onChange={(e) => setLevelFilter(e.target.value)}>
+          <option value="">All levels</option>
+          {SELLER_LEVELS.map((level) => (
+            <option key={level.value} value={level.value}>{level.label}</option>
+          ))}
+        </Select>
         <Button variant="outline" onClick={exportCSV}><Download className="h-4 w-4" /> Export</Button>
       </div>
 
@@ -95,6 +104,7 @@ export function AccountsTable({ accounts, members, countries }: AccountsTablePro
               <th className="p-3 font-medium">Country</th>
               <th className="p-3 font-medium">Opened</th>
               <th className="p-3 font-medium">Status</th>
+              <th className="p-3 font-medium">Seller level</th>
               <th className="p-3 font-medium">Rate</th>
             </tr>
           </thead>
@@ -111,6 +121,7 @@ export function AccountsTable({ accounts, members, countries }: AccountsTablePro
                 <td className="p-3">{acc.country?.flag_emoji} {acc.country?.name ?? "—"}</td>
                 <td className="p-3">{formatDate(acc.opening_date)}</td>
                 <td className="p-3"><AccountStatusBadge status={acc.status} /></td>
+                <td className="p-3"><SellerLevelBadge level={acc.seller_level} /></td>
                 <td className="p-3">{acc.rate_amount ? `${acc.rate_currency} ${acc.rate_amount}` : "—"}</td>
               </tr>
             ))}

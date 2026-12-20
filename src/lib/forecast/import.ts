@@ -139,6 +139,7 @@ export async function importAccountRows(
       country_id: countryId,
       opening_date: row.opening_date,
       status: "new",
+      seller_level: "new_seller",
       source: "ocr",
       notes: "Imported from sheet OCR",
     });

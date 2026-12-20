@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { AccountStatusBadge } from "@/components/shared/status-badges";
+import { AccountStatusBadge, SellerLevelBadge } from "@/components/shared/status-badges";
 import { formatDate, formatDateTime, getMessageServiceLabel } from "@/lib/utils";
 import { Edit, User, Archive } from "lucide-react";
 
@@ -37,6 +37,7 @@ export default async function AccountDetailPage({ params }: Props) {
           <div className="flex items-center gap-3 mb-2">
             <h1 className="text-2xl font-bold text-neutral-900">{account.username}</h1>
             <AccountStatusBadge status={account.status} />
+            <SellerLevelBadge level={account.seller_level} />
           </div>
           {account.display_name && <p className="text-neutral-500">{account.display_name}</p>}
           <Link href={`/team-members/${(account.team_member as { id: string }).id}`} className="text-sm text-brand-green hover:underline mt-1 inline-block">
@@ -57,6 +58,7 @@ export default async function AccountDetailPage({ params }: Props) {
         <Card>
           <CardHeader><CardTitle className="text-base">Account Details</CardTitle></CardHeader>
           <CardContent className="space-y-3 text-sm">
+            <div className="flex justify-between gap-4"><span className="text-neutral-500">Seller level</span><span className="text-right"><SellerLevelBadge level={account.seller_level} /></span></div>
             <div className="flex justify-between gap-4"><span className="text-neutral-500">Service</span><span className="text-right">{account.written_service ?? "—"}</span></div>
             <div className="flex justify-between"><span className="text-neutral-500">Email</span><span>{account.email ?? "—"}</span></div>
             <div className="flex justify-between"><span className="text-neutral-500">Phone</span><span>{account.phone ?? "—"}</span></div>
