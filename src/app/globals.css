@@ -1,15 +1,19 @@
 @import "tailwindcss";
 
-/* Bogodi brand — white + burgundy */
+/* Unstoppable Team — navy and gold */
 :root {
-  --background: #faf8f9;
-  --foreground: #1f1216;
-  --brand-green: #7b1e3a;
-  --brand-green-dark: #5c1228;
-  --brand-green-light: #f6e8ec;
-  --brand-orange: #a33b5c;
-  --brand-orange-dark: #822e49;
-  --brand-orange-light: #fceef2;
+  --background: #06101c;
+  --foreground: #f4f0e6;
+  --brand-green: #f0c14b;
+  --brand-green-dark: #d4a017;
+  --brand-green-light: #12243f;
+  --brand-orange: #f0c14b;
+  --brand-orange-dark: #c8921d;
+  --brand-orange-light: #1a2d4d;
+  --ut-navy: #06101c;
+  --ut-navy-card: #0c1a30;
+  --ut-gold: #f0c14b;
+  --ut-line: rgba(240, 193, 75, 0.22);
 }
 
 @theme inline {
@@ -33,8 +37,8 @@ body {
 /* Scrollbar */
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: #d4c4c9; border-radius: 3px; }
-::-webkit-scrollbar-thumb:hover { background: #a88993; }
+::-webkit-scrollbar-thumb { background: #3a4d6b; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #f0c14b; }
 
 /* Login team photo animations */
 @keyframes team-slide-zoom-in {
@@ -402,48 +406,42 @@ body {
 /* 3D shell — sidebar plates and the super admin dashboard */
 .shell-3d {
   background:
-    radial-gradient(900px 420px at 0% 0%, rgba(123, 30, 58, 0.08), transparent 55%),
-    radial-gradient(700px 380px at 100% 0%, rgba(163, 59, 92, 0.07), transparent 50%),
-    #f4eef1;
+    radial-gradient(900px 420px at 0% 0%, rgba(240, 193, 75, 0.08), transparent 55%),
+    radial-gradient(700px 380px at 100% 0%, rgba(18, 48, 95, 0.55), transparent 50%),
+    #06101c;
 }
 
 .sidebar-slab {
   transform: translateZ(0);
   box-shadow:
-    7px 0 0 #f0e2e7,
-    16px 0 32px rgba(92, 18, 40, 0.1);
+    1px 0 0 rgba(240, 193, 75, 0.16),
+    16px 0 32px rgba(0, 0, 0, 0.28);
 }
 
 .nav-chip {
   position: relative;
-  background: linear-gradient(180deg, #ffffff 0%, #fbf7f8 100%);
-  box-shadow:
-    inset 0 1px 0 #ffffff,
-    0 4px 0 #ead6dc,
-    0 8px 14px rgba(92, 18, 40, 0.06);
+  background: transparent;
+  box-shadow: none;
   transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
 }
 
 .nav-chip:hover {
-  transform: translateY(-2px);
-  box-shadow:
-    inset 0 1px 0 #ffffff,
-    0 7px 0 #e4cdd4,
-    0 14px 18px rgba(92, 18, 40, 0.12);
+  transform: none;
+  background: rgba(240, 193, 75, 0.08);
+  box-shadow: none;
 }
 
 .nav-chip-active {
-  background: linear-gradient(180deg, #8d2748 0%, #7b1e3a 55%, #64182f 100%);
-  color: #fff;
+  background: linear-gradient(180deg, #f6d57a 0%, #f0c14b 55%, #d4a017 100%);
+  color: #071833;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.28),
-    0 5px 0 #4a1022,
-    0 12px 16px rgba(92, 18, 40, 0.28);
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 8px 18px rgba(240, 193, 75, 0.22);
 }
 
 .nav-chip-active:hover {
-  background: linear-gradient(180deg, #8d2748 0%, #7b1e3a 55%, #64182f 100%);
-  color: #fff;
+  background: linear-gradient(180deg, #f6d57a 0%, #f0c14b 55%, #d4a017 100%);
+  color: #071833;
 }
 
 .nav-fold {
@@ -451,11 +449,8 @@ body {
 }
 
 .nav-fold-trigger {
-  background: linear-gradient(180deg, #ffffff 0%, #f8eef2 100%);
-  box-shadow:
-    inset 0 1px 0 #ffffff,
-    0 4px 0 #ead6dc,
-    0 8px 12px rgba(92, 18, 40, 0.07);
+  background: transparent;
+  box-shadow: none;
   transition: transform 0.18s ease, box-shadow 0.18s ease;
 }
 
@@ -482,11 +477,10 @@ body {
   pointer-events: none;
   margin-top: 0;
   border-radius: 16px;
-  background: linear-gradient(180deg, #ffffff 0%, #f8eef2 100%);
+  background: #0a1730;
   box-shadow:
-    inset 0 1px 0 #ffffff,
-    0 14px 0 rgba(123, 30, 58, 0.05),
-    0 22px 28px -16px rgba(92, 18, 40, 0.45);
+    inset 0 1px 0 rgba(240, 193, 75, 0.12),
+    0 16px 28px -18px rgba(0, 0, 0, 0.7);
   transition:
     transform 0.5s cubic-bezier(0.22, 1, 0.36, 1),
     opacity 0.28s ease,
@@ -504,9 +498,8 @@ body {
 .slab-3d,
 .tile-3d {
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.45),
-    0 10px 0 rgba(123, 30, 58, 0.05),
-    0 24px 36px -20px rgba(92, 18, 40, 0.4);
+    inset 0 1px 0 rgba(240, 193, 75, 0.16),
+    0 18px 32px -22px rgba(0, 0, 0, 0.7);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -527,9 +520,259 @@ body {
   .responsive-table { display: block; overflow-x: auto; }
 }
 
+/* Navy and gold across every page. Print stays white. */
+html {
+  color-scheme: dark;
+  background: #06101c;
+}
+
+body {
+  background: #06101c;
+  color: #f4f0e6;
+}
+
+.bg-white\/90,
+.bg-white\/80,
+.bg-white\/70,
+.bg-white\/60,
+.bg-white\/40,
+.bg-white\/15,
+.bg-white\/10,
+.bg-white\/5,
+.bg-white,
+.bg-white\/95,
+.bg-neutral-50,
+.bg-neutral-50\/80,
+.bg-neutral-50\/50,
+.bg-neutral-100,
+.bg-neutral-200,
+.bg-\[\#faf8f9\],
+.bg-\[\#f6e8ec\],
+.bg-\[\#f6e8ec\]\/40,
+.bg-\[\#f6e8ec\]\/50,
+.bg-\[\#fbf7f8\],
+.bg-\[\#f7f9fc\],
+.bg-\[\#fdecef\],
+.bg-\[\#fdecef\]\/80,
+.bg-\[\#c5ced6\],
+.hover\:bg-white:hover,
+.hover\:bg-neutral-50:hover,
+.hover\:bg-neutral-100:hover,
+.hover\:bg-\[\#f6e8ec\]:hover,
+.hover\:bg-emerald-50:hover,
+.hover\:bg-amber-100:hover {
+  background-color: #0c1a30 !important;
+}
+
+.bg-neutral-50,
+.bg-neutral-100,
+.bg-emerald-50,
+.bg-emerald-50\/40,
+.bg-green-50,
+.bg-amber-50,
+.bg-amber-50\/50,
+.bg-red-50,
+.bg-red-100,
+.bg-sky-50,
+.bg-blue-50,
+.bg-violet-50,
+.bg-orange-50,
+.bg-emerald-100 {
+  background-color: #10203a !important;
+}
+
+[class*="from-white"],
+[class*="via-white"],
+[class*="to-white"],
+[class*="from-emerald-50"],
+[class*="from-sky-50"],
+[class*="from-amber-50"],
+[class*="from-violet-50"],
+[class*="from-orange-50"],
+[class*="from-red-50"],
+[class*="to-emerald-50"],
+[class*="to-amber-50"],
+[class*="to-sky-50"],
+[class*="from-brand-green-light"],
+[class*="to-brand-green-light"],
+[class*="from-brand-orange-light"],
+[class*="to-brand-orange-light"] {
+  background-image: none !important;
+  background-color: #0c1a30 !important;
+}
+
+[class*="from-[#5c1228]"],
+[class*="via-[#7b1e3a]"],
+[class*="from-[#7b1e3a]"],
+[class*="to-[#3d0c1c]"] {
+  background-image: linear-gradient(to bottom right, #040b18, #0b1d3a, #12305f) !important;
+}
+
+.bg-\[\#3d0c1c\]\/75,
+.bg-\[\#2a0a14\]\/50,
+.bg-\[\#2a0a14\]\/60 {
+  background-color: rgba(4, 11, 24, 0.78) !important;
+}
+
+.text-neutral-900,
+.text-neutral-800,
+.text-neutral-700,
+.text-\[\#5c1228\],
+.text-\[\#5c1228\]\/80,
+.text-\[\#5c1228\]\/70,
+.text-\[\#5c1228\]\/45,
+.text-\[\#1e3a5f\] {
+  color: #f4f0e6 !important;
+}
+
+.text-neutral-600,
+.text-neutral-500,
+.text-neutral-400 {
+  color: #b7c3d6 !important;
+}
+
+.text-\[\#7b1e3a\],
+.text-\[\#7b1e3a\]\/70,
+.text-\[\#7b1e3a\]\/50,
+.text-\[\#7b1e3a\]\/80,
+.hover\:text-\[\#7b1e3a\]:hover,
+.hover\:text-brand-green:hover,
+.text-brand-orange-light {
+  color: #f0c14b !important;
+}
+
+.text-emerald-500,
+.text-emerald-600,
+.text-emerald-700,
+.text-emerald-800,
+.text-emerald-900,
+.text-green-800 {
+  color: #7ddea0 !important;
+}
+
+.text-blue-500,
+.text-blue-600,
+.text-violet-500,
+.text-violet-600 {
+  color: #d4b4ff !important;
+}
+
+.text-red-500 {
+  color: #ff8b8b !important;
+}
+
+.text-amber-700,
+.text-amber-800,
+.text-amber-900,
+.text-amber-950 {
+  color: #f0c14b !important;
+}
+
+.text-red-600,
+.text-red-700,
+.text-red-800 {
+  color: #ff8b8b !important;
+}
+
+.text-sky-700,
+.text-sky-800,
+.text-blue-700 {
+  color: #8ec8ff !important;
+}
+
+.bg-\[\#7b1e3a\],
+.bg-\[\#5c1228\],
+.bg-\[\#8d2748\],
+.bg-\[\#a33b5c\],
+.bg-brand-green,
+.bg-brand-orange {
+  background-color: #f0c14b !important;
+  color: #071833 !important;
+}
+
+.bg-\[\#7b1e3a\] *,
+.bg-\[\#5c1228\] *,
+.bg-brand-green.text-white,
+.bg-brand-orange.text-white,
+.bg-brand-green .text-white,
+.bg-brand-orange .text-white,
+.bg-\[\#7b1e3a\].text-white,
+.bg-\[\#5c1228\].text-white {
+  color: #071833 !important;
+}
+
+.border-neutral-100,
+.border-neutral-200,
+.border-neutral-300,
+.border-white,
+.border-white\/80,
+.border-\[\#d5e0ea\],
+.border-\[\#e7b7c3\],
+.border-\[\#7b1e3a\],
+.border-\[\#7b1e3a\]\/10,
+.border-\[\#7b1e3a\]\/12,
+.border-\[\#7b1e3a\]\/15,
+.border-\[\#7b1e3a\]\/20,
+.border-\[\#7b1e3a\]\/25,
+.border-\[\#7b1e3a\]\/30,
+.border-\[\#7b1e3a\]\/35,
+.border-\[\#7b1e3a\]\/40,
+.divide-neutral-200 > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgba(240, 193, 75, 0.2) !important;
+}
+
+input,
+select,
+textarea {
+  background-color: #0a1730;
+  color: #f4f0e6;
+  border-color: rgba(240, 193, 75, 0.22);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #8ea0b8;
+}
+
+option {
+  background-color: #0c1a30;
+  color: #f4f0e6;
+}
+
+table thead,
+.bg-neutral-50 {
+  background-color: #10203a !important;
+}
+
+.nav-chip-active,
+.nav-chip-active * {
+  color: #071833 !important;
+}
+
+.recharts-default-tooltip {
+  background: #0c1a30 !important;
+  border: 1px solid rgba(240, 193, 75, 0.28) !important;
+  color: #f4f0e6 !important;
+}
+
+.recharts-tooltip-label,
+.recharts-tooltip-item {
+  color: #f4f0e6 !important;
+}
+
+.recharts-cartesian-axis-tick-value,
+.recharts-text,
+.recharts-legend-item-text {
+  fill: #b7c3d6 !important;
+}
+
 @media print {
+  html,
+  body,
   body:has(.weekly-eval-print) {
     background: white !important;
+    color: #111 !important;
+    color-scheme: light;
   }
 
   body:has(.weekly-eval-print) aside,
@@ -548,5 +791,39 @@ body {
   body:has(.weekly-eval-print) main {
     overflow: visible !important;
     padding: 0 !important;
+  }
+
+  .bg-white,
+  .bg-white\/95,
+  .bg-white\/90,
+  .bg-white\/80,
+  .bg-neutral-50,
+  .bg-neutral-100,
+  .bg-\[\#f7f9fc\],
+  .bg-\[\#faf8f9\],
+  .bg-\[\#f6e8ec\] {
+    background-color: white !important;
+  }
+
+  .text-neutral-900,
+  .text-neutral-800,
+  .text-neutral-700,
+  .text-\[\#1e3a5f\],
+  .text-\[\#5c1228\] {
+    color: #111 !important;
+  }
+
+  .text-neutral-600,
+  .text-neutral-500,
+  .text-neutral-400 {
+    color: #444 !important;
+  }
+
+  input,
+  select,
+  textarea {
+    background-color: white !important;
+    color: #111 !important;
+    border-color: #ccc !important;
   }
 }

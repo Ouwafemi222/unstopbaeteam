@@ -67,9 +67,9 @@ export default function ResetPasswordPage() {
 
   if (done) {
     return (
-      <div className="flex min-h-screen items-center justify-center p-8 bg-gradient-to-br from-brand-green-light/40 via-white to-brand-orange-light/30">
-        <div className="w-full max-w-md rounded-2xl border border-brand-green/20 bg-white p-8 shadow-lg text-center space-y-4">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-green text-white">
+      <div className="flex min-h-screen items-center justify-center p-8 bg-[#06101c]">
+        <div className="w-full max-w-md rounded-2xl border border-[#f0c14b]/20 bg-[#0c1a30] p-8 shadow-lg text-center space-y-4">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-green text-[#071833]">
             <CheckCircle2 className="h-7 w-7" />
           </div>
           <h2 className="text-2xl font-bold text-neutral-900">Password updated</h2>
@@ -91,8 +91,8 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-8 bg-gradient-to-br from-brand-green-light/30 via-white to-brand-orange-light/20">
-      <div className="w-full max-w-md rounded-2xl border border-neutral-200 bg-white p-8 shadow-lg">
+    <div className="flex min-h-screen items-center justify-center p-8 bg-[#06101c]">
+      <div className="w-full max-w-md rounded-2xl border border-[#f0c14b]/20 bg-[#0c1a30] p-8 shadow-lg">
         <h2 className="text-2xl font-bold text-neutral-900 mb-2">Set new password</h2>
         <p className="text-neutral-500 mb-6 text-sm">
           Choose a new password for your UNSTOPPABLE TEAM account. After you save, you&apos;ll

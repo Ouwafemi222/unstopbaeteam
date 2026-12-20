@@ -52,9 +52,9 @@ export function IncentiveBillboard({ teamMemberId }: { teamMemberId?: string | n
   const stream = [...items, ...items];
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-[#7b1e3a]/20 bg-[#7b1e3a] text-white shadow-lg">
+    <section className="overflow-hidden rounded-2xl border border-[#f0c14b]/30 bg-[#0b1d3a] text-[#f4f0e6] shadow-lg">
       <div className="flex items-center justify-between gap-3 px-5 pt-4">
-        <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.28em] text-[#f6e8ec]">
+        <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.28em] text-[#f0c14b]">
           <Gift className="h-4 w-4" />
           Incentive billboard
         </p>
@@ -63,7 +63,7 @@ export function IncentiveBillboard({ teamMemberId }: { teamMemberId?: string | n
 
       <div className="px-5 pb-2 pt-3">
         {feature.prize && (
-          <p className="text-sm font-bold uppercase tracking-[0.2em] text-[#f6e8ec]">{feature.prize}</p>
+          <p className="text-sm font-bold uppercase tracking-[0.2em] text-[#f0c14b]">{feature.prize}</p>
         )}
         <p className="text-3xl font-black tracking-tight sm:text-5xl">{feature.title}</p>
         {feature.detail && (
@@ -76,7 +76,7 @@ export function IncentiveBillboard({ teamMemberId }: { teamMemberId?: string | n
           {stream.map((item, index) => (
             <span key={`${item.id}-${index}`} className="flex items-center gap-10">
               {item.prize ? `${item.prize} · ${item.title}` : item.title}
-              <span className="text-[#f6e8ec]">★</span>
+              <span className="text-[#f0c14b]">★</span>
             </span>
           ))}
         </div>

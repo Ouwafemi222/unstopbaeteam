@@ -57,14 +57,14 @@ export function SubmitForm({
 
   return (
     <form onSubmit={submitSheet} className="mx-auto max-w-3xl">
-      <div className="rounded-[1.35rem] bg-[#c5ced6] p-2.5 shadow-[0_18px_40px_-24px_rgba(60,30,40,0.45)] sm:p-3">
-        <div className="relative overflow-hidden rounded-2xl border border-white/80 bg-[#f7f9fc]">
-          <div className="pointer-events-none absolute inset-y-0 left-0 w-8 border-r border-[#e7b7c3] bg-[#fdecef]/80 sm:w-10" />
+      <div className="rounded-[1.35rem] bg-[#0a1730] p-2.5 shadow-[0_18px_40px_-24px_rgba(0,0,0,0.7)] sm:p-3">
+        <div className="relative overflow-hidden rounded-2xl border border-[#f0c14b]/25 bg-[#0c1a30]">
+          <div className="pointer-events-none absolute inset-y-0 left-0 w-8 border-r border-[#f0c14b]/25 bg-[#12243f] sm:w-10" />
           <div className="relative px-5 py-7 pl-12 sm:px-8 sm:pl-16">
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#7b1e3a]/80">
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#f0c14b]/80">
               UNSTOPPABLE TEAM
             </p>
-            <h1 className="mt-1 text-3xl font-bold text-[#1e3a5f]">Weekly Evaluation</h1>
+            <h1 className="mt-1 text-3xl font-bold text-[#f4f0e6]">Weekly Evaluation</h1>
             <p className="mt-2 text-sm text-neutral-500">
               This sheet is for <span className="font-medium text-neutral-700">{rangeLabel}</span>.
               Write your numbers, add the date, then submit.
@@ -82,9 +82,9 @@ export function SubmitForm({
 
             <ol className="mt-6 space-y-5">
               {topics.map((topic, index) => (
-                <li key={topic.id} className="border-b border-dashed border-[#d5e0ea] pb-4">
+                <li key={topic.id} className="border-b border-dashed border-[#f0c14b]/20 pb-4">
                   <div className="flex items-start gap-2">
-                    <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#7b1e3a] text-xs font-bold text-white">
+                    <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#f0c14b] text-xs font-bold text-[#071833]">
                       {index + 1}
                     </span>
                     <div className="min-w-0 flex-1">
@@ -98,7 +98,7 @@ export function SubmitForm({
                           }
                           rows={3}
                           placeholder="Write what you got done"
-                          className="mt-2 w-full rounded-lg border border-[#d5e0ea] bg-white/80 px-3 py-2 text-sm text-neutral-900 focus:border-[#7b1e3a] focus:outline-none"
+                          className="mt-2 w-full rounded-lg border border-[#f0c14b]/22 bg-[#0a1730] px-3 py-2 text-sm text-[#f4f0e6] focus:border-[#f0c14b] focus:outline-none"
                         />
                       ) : (
                         <input
@@ -109,7 +109,7 @@ export function SubmitForm({
                           inputMode={topic.kind === "amount" ? "decimal" : "numeric"}
                           placeholder={topic.kind === "amount" ? "Amount" : "0"}
                           aria-label={topic.title}
-                          className="mt-2 w-full max-w-[12rem] rounded-lg border border-[#d5e0ea] bg-white/80 px-3 py-2 text-lg text-[#1e3a5f] focus:border-[#7b1e3a] focus:outline-none"
+                          className="mt-2 w-full max-w-[12rem] rounded-lg border border-[#f0c14b]/22 bg-[#0a1730] px-3 py-2 text-lg text-[#f4f0e6] focus:border-[#f0c14b] focus:outline-none"
                         />
                       )}
                     </div>
@@ -125,7 +125,7 @@ export function SubmitForm({
                 onChange={(event) => setNotes(event.target.value)}
                 rows={3}
                 placeholder="Optional"
-                className="mt-2 w-full rounded-lg border border-[#d5e0ea] bg-white/80 px-3 py-2 text-sm text-neutral-900 focus:border-[#7b1e3a] focus:outline-none"
+                className="mt-2 w-full rounded-lg border border-[#f0c14b]/22 bg-[#0a1730] px-3 py-2 text-sm text-[#f4f0e6] focus:border-[#f0c14b] focus:outline-none"
               />
             </label>
 

@@ -3,7 +3,13 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
 
-const COLORS = ["#16a34a", "#f59e0b", "#3b82f6", "#8b5cf6", "#ef4444", "#06b6d4", "#ec4899"];
+const COLORS = ["#f0c14b", "#d4a017", "#8ec8ff", "#7ddea0", "#ff8b8b", "#c8921d", "#b7c3d6"];
+const TOOLTIP = {
+  background: "#0c1a30",
+  border: "1px solid rgba(240, 193, 75, 0.28)",
+  borderRadius: 12,
+  color: "#f4f0e6",
+};
 
 interface DashboardChartsProps {
   messages: { team_member_id: string; service_id: string | null; received_date: string }[];
@@ -55,11 +61,11 @@ export function DashboardCharts({ messages, members, countries, countryCounts }:
           <CardContent>
             <ResponsiveContainer width="100%" height={250}>
               <BarChart data={messagesByMonth}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                <XAxis dataKey="month" tick={{ fontSize: 12 }} />
-                <YAxis tick={{ fontSize: 12 }} />
-                <Tooltip />
-                <Bar dataKey="count" fill="#16a34a" radius={[4, 4, 0, 0]} />
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(240,193,75,0.16)" />
+                <XAxis dataKey="month" tick={{ fontSize: 12, fill: "#b7c3d6" }} />
+                <YAxis tick={{ fontSize: 12, fill: "#b7c3d6" }} />
+                <Tooltip contentStyle={TOOLTIP} />
+                <Bar dataKey="count" fill="#f0c14b" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </CardContent>
@@ -72,11 +78,11 @@ export function DashboardCharts({ messages, members, countries, countryCounts }:
           <CardContent>
             <ResponsiveContainer width="100%" height={250}>
               <BarChart data={messagesByMember} layout="vertical">
-                <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                <XAxis type="number" tick={{ fontSize: 12 }} />
-                <YAxis dataKey="name" type="category" width={80} tick={{ fontSize: 12 }} />
-                <Tooltip />
-                <Bar dataKey="count" fill="#f59e0b" radius={[0, 4, 4, 0]} />
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(240,193,75,0.16)" />
+                <XAxis type="number" tick={{ fontSize: 12, fill: "#b7c3d6" }} />
+                <YAxis dataKey="name" type="category" width={80} tick={{ fontSize: 12, fill: "#b7c3d6" }} />
+                <Tooltip contentStyle={TOOLTIP} />
+                <Bar dataKey="count" fill="#d4a017" radius={[0, 4, 4, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </CardContent>
@@ -102,7 +108,7 @@ export function DashboardCharts({ messages, members, countries, countryCounts }:
                     <Cell key={i} fill={COLORS[i % COLORS.length]} />
                   ))}
                 </Pie>
-                <Tooltip />
+                <Tooltip contentStyle={TOOLTIP} />
               </PieChart>
             </ResponsiveContainer>
           </CardContent>

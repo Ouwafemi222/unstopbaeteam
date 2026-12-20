@@ -7,12 +7,12 @@ export interface BadgeProps extends React.HTMLAttributes<HTMLDivElement> {
 
 function Badge({ className, variant = "default", ...props }: BadgeProps) {
   const variants = {
-    default: "bg-brand-green/10 text-brand-green-dark border-brand-green/20",
-    success: "bg-emerald-50 text-emerald-700 border-emerald-200",
-    warning: "bg-amber-50 text-amber-700 border-amber-200",
-    danger: "bg-red-50 text-red-700 border-red-200",
-    info: "bg-blue-50 text-blue-700 border-blue-200",
-    neutral: "bg-neutral-100 text-neutral-600 border-neutral-200",
+    default: "bg-brand-green/15 text-brand-green border-brand-green/25",
+    success: "bg-emerald-500/15 text-emerald-300 border-emerald-400/25",
+    warning: "bg-amber-500/15 text-amber-300 border-amber-400/25",
+    danger: "bg-red-500/15 text-red-300 border-red-400/25",
+    info: "bg-sky-500/15 text-sky-300 border-sky-400/25",
+    neutral: "bg-[#12243f] text-[#b7c3d6] border-[#f0c14b]/20",
   };
 
   return (

@@ -16,7 +16,14 @@ import {
   Area,
 } from "recharts";
 
-const COLORS = ["#16a34a", "#f59e0b", "#3b82f6", "#8b5cf6", "#ef4444", "#06b6d4", "#ec4899"];
+const COLORS = ["#f0c14b", "#d4a017", "#8ec8ff", "#7ddea0", "#ff8b8b", "#c8921d", "#b7c3d6"];
+const TOOLTIP = {
+  borderRadius: 12,
+  border: "1px solid rgba(240, 193, 75, 0.28)",
+  background: "#0c1a30",
+  color: "#f4f0e6",
+  boxShadow: "0 4px 20px rgba(0,0,0,0.35)",
+};
 
 interface MemberChartsProps {
   messagesByMonth: { month: string; count: number }[];
@@ -41,20 +48,18 @@ export function MemberCharts({ messagesByMonth, topServices, accountsByCountry }
               <AreaChart data={messagesByMonth}>
                 <defs>
                   <linearGradient id="msgGradient" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#16a34a" stopOpacity={0.35} />
-                    <stop offset="100%" stopColor="#16a34a" stopOpacity={0} />
+                    <stop offset="0%" stopColor="#f0c14b" stopOpacity={0.35} />
+                    <stop offset="100%" stopColor="#f0c14b" stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                <XAxis dataKey="month" tick={{ fontSize: 12 }} />
-                <YAxis tick={{ fontSize: 12 }} allowDecimals={false} />
-                <Tooltip
-                  contentStyle={{ borderRadius: 12, border: "none", boxShadow: "0 4px 20px rgba(0,0,0,0.08)" }}
-                />
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(240,193,75,0.16)" />
+                <XAxis dataKey="month" tick={{ fontSize: 12, fill: "#b7c3d6" }} />
+                <YAxis tick={{ fontSize: 12, fill: "#b7c3d6" }} allowDecimals={false} />
+                <Tooltip contentStyle={TOOLTIP} />
                 <Area
                   type="monotone"
                   dataKey="count"
-                  stroke="#16a34a"
+                  stroke="#f0c14b"
                   strokeWidth={2}
                   fill="url(#msgGradient)"
                 />
@@ -72,13 +77,11 @@ export function MemberCharts({ messagesByMonth, topServices, accountsByCountry }
           <CardContent className="pt-4">
             <ResponsiveContainer width="100%" height={240}>
               <BarChart data={topServices} layout="vertical">
-                <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" horizontal={false} />
-                <XAxis type="number" tick={{ fontSize: 12 }} allowDecimals={false} />
-                <YAxis dataKey="name" type="category" width={88} tick={{ fontSize: 11 }} />
-                <Tooltip
-                  contentStyle={{ borderRadius: 12, border: "none", boxShadow: "0 4px 20px rgba(0,0,0,0.08)" }}
-                />
-                <Bar dataKey="count" fill="#f59e0b" radius={[0, 6, 6, 0]} />
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(240,193,75,0.16)" horizontal={false} />
+                <XAxis type="number" tick={{ fontSize: 12, fill: "#b7c3d6" }} allowDecimals={false} />
+                <YAxis dataKey="name" type="category" width={88} tick={{ fontSize: 11, fill: "#b7c3d6" }} />
+                <Tooltip contentStyle={TOOLTIP} />
+                <Bar dataKey="count" fill="#d4a017" radius={[0, 6, 6, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </CardContent>
@@ -108,9 +111,7 @@ export function MemberCharts({ messagesByMonth, topServices, accountsByCountry }
                     <Cell key={i} fill={COLORS[i % COLORS.length]} />
                   ))}
                 </Pie>
-                <Tooltip
-                  contentStyle={{ borderRadius: 12, border: "none", boxShadow: "0 4px 20px rgba(0,0,0,0.08)" }}
-                />
+                <Tooltip contentStyle={TOOLTIP} />
               </PieChart>
             </ResponsiveContainer>
           </CardContent>

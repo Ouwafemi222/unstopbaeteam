@@ -160,7 +160,7 @@ export function LiveTeamPulse({
             "live-pulse-empty rounded-xl border border-dashed px-4 py-3.5 flex items-center gap-3",
             embedded
               ? "border-white/25 bg-white/5"
-              : "border-neutral-200 bg-gradient-to-r from-white via-brand-green-light/10 to-brand-orange-light/20"
+              : "border-neutral-200 bg-gradient-to-r from-[#0c1a30] via-[#12243f] to-[#1a2d4d]"
           )}
         >
           <div
@@ -186,7 +186,7 @@ export function LiveTeamPulse({
             "relative overflow-hidden",
             embedded
               ? "rounded-xl"
-              : "rounded-2xl border border-brand-green/20 bg-gradient-to-r from-white via-brand-green-light/15 to-brand-orange-light/25 shadow-sm"
+              : "rounded-2xl border border-brand-green/20 bg-gradient-to-r from-[#0c1a30] via-[#12243f] to-[#1a2d4d] shadow-sm"
           )}
         >
           {!embedded && (

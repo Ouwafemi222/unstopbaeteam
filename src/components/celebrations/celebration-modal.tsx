@@ -19,7 +19,7 @@ export function CelebrationModal({
         left: `${(i * 23) % 100}%`,
         delay: `${(i % 12) * 0.09}s`,
         duration: `${2.4 + (i % 5) * 0.3}s`,
-        color: ["#7b1e3a", "#16a34a", "#f59e0b", "#ffffff", "#a33b5c", "#c4a484"][i % 6],
+        color: ["#f0c14b", "#d4a017", "#f4f0e6", "#ffffff", "#8ec8ff", "#c8921d"][i % 6],
         size: 6 + (i % 5) * 2,
       })),
     []

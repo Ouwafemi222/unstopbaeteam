@@ -332,7 +332,7 @@ export function Sidebar({
         onClick={onClose}
         className={cn(
           "nav-chip flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium",
-          isActive ? "nav-chip-active text-white" : "text-[#5c1228]/80 hover:text-[#5c1228]",
+          isActive ? "nav-chip-active text-[#071833]" : "text-[#d5deee] hover:text-[#f0c14b]",
           collapsed && !mobile && "justify-center px-2"
         )}
         title={collapsed && !mobile ? item.label : undefined}
@@ -340,7 +340,7 @@ export function Sidebar({
         <span
           className={cn(
             "relative grid h-8 w-8 shrink-0 place-items-center rounded-lg",
-            isActive ? "bg-white shadow-sm" : "bg-[#f6e8ec]"
+            isActive ? "bg-[#071833]/15" : "bg-[#10203a]"
           )}
         >
           <NavArt href={item.href} className="h-7 w-7" />
@@ -365,24 +365,24 @@ export function Sidebar({
   }
 
   const content = (
-    <div className="flex h-full flex-col bg-white">
+    <div className="flex h-full flex-col bg-[#050d1a]">
       <div
         className={cn(
-          "flex items-center gap-3 border-b border-[#7b1e3a]/15 px-4 py-4",
+          "flex items-center gap-3 border-b border-[#f0c14b]/15 px-4 py-4",
           collapsed && !mobile && "justify-center px-2"
         )}
       >
         <UtMark className="h-10 w-10 text-sm" />
         {(!collapsed || mobile) && (
           <div className="min-w-0">
-            <p className="text-sm font-bold text-[#5c1228] leading-tight tracking-wide">UNSTOPPABLE</p>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#7b1e3a]">
-              TEAM
+            <p className="text-sm font-bold text-[#f0c14b] leading-tight tracking-wide">UNSTOPPABLE TEAM</p>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#f0c14b]/70">
+              Stronger together
             </p>
           </div>
         )}
         {mobile && (
-          <Button variant="ghost" size="icon" className="ml-auto text-[#7b1e3a]" onClick={onClose}>
+          <Button variant="ghost" size="icon" className="ml-auto text-[#f0c14b]" onClick={onClose}>
             <X className="h-5 w-5" />
           </Button>
         )}
@@ -413,12 +413,12 @@ export function Sidebar({
                     className="nav-fold-trigger flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left"
                     aria-expanded={open}
                   >
-                    <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#7b1e3a]/70">
+                    <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#f0c14b]/70">
                       {section.label}
                     </span>
                     <ChevronDown
                       className={cn(
-                        "h-4 w-4 shrink-0 text-[#7b1e3a]/50 transition-transform duration-300",
+                        "h-4 w-4 shrink-0 text-[#f0c14b]/50 transition-transform duration-300",
                         open && "rotate-180"
                       )}
                     />
@@ -431,20 +431,20 @@ export function Sidebar({
                 </div>
               );
             })}
-            <div className="pt-3 border-t border-[#7b1e3a]/10 mt-3">{renderLink(account)}</div>
+            <div className="pt-3 border-t border-[#f0c14b]/10 mt-3">{renderLink(account)}</div>
           </>
         )}
       </nav>
 
-      <div className="border-t border-[#7b1e3a]/12 p-3 space-y-1 bg-[#faf8f9]">
+      <div className="border-t border-[#f0c14b]/15 p-3 space-y-1 bg-[#050d1a]">
         <button
           onClick={handleLogout}
           className={cn(
-            "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-[#5c1228]/70 hover:bg-[#f6e8ec] hover:text-[#7b1e3a] transition-colors",
+            "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-[#d5deee] hover:bg-[#12243f] hover:text-[#f0c14b] transition-colors",
             collapsed && !mobile && "justify-center px-2"
           )}
         >
-          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#f6e8ec]">
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#10203a]">
             <LogoutArtIcon className="h-7 w-7" />
           </span>
           {(!collapsed || mobile) && <span>Logout</span>}
@@ -452,7 +452,7 @@ export function Sidebar({
         {!mobile && onToggle && (
           <button
             onClick={onToggle}
-            className="flex w-full items-center justify-center rounded-xl p-2 text-[#7b1e3a]/50 hover:bg-[#f6e8ec] hover:text-[#7b1e3a]"
+            className="flex w-full items-center justify-center rounded-xl p-2 text-[#f0c14b]/50 hover:bg-[#12243f] hover:text-[#f0c14b]"
           >
             {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
           </button>
@@ -464,8 +464,8 @@ export function Sidebar({
   if (mobile) {
     return (
       <div className="fixed inset-0 z-50 lg:hidden">
-        <div className="absolute inset-0 bg-[#2a0a14]/50" onClick={onClose} />
-        <aside className="absolute left-0 top-0 h-full w-72 bg-white shadow-2xl border-r border-[#7b1e3a]/10">
+        <div className="absolute inset-0 bg-[#040b18]/70" onClick={onClose} />
+        <aside className="absolute left-0 top-0 h-full w-72 bg-[#050d1a] shadow-2xl border-r border-[#f0c14b]/15">
           {content}
         </aside>
       </div>
@@ -475,7 +475,7 @@ export function Sidebar({
   return (
     <aside
       className={cn(
-        "sidebar-slab hidden lg:flex flex-col border-r border-[#7b1e3a]/12 bg-white transition-all duration-300",
+        "sidebar-slab hidden lg:flex flex-col border-r border-[#f0c14b]/15 bg-[#050d1a] transition-all duration-300",
         collapsed ? "w-[68px]" : "w-64"
       )}
     >

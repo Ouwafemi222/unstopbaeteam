@@ -121,7 +121,7 @@ export default function JoinPage() {
 
   if (done) {
     return (
-      <div className="flex min-h-screen items-center justify-center p-8 bg-neutral-50">
+      <div className="flex min-h-screen items-center justify-center p-8 bg-[#06101c]">
         <Card className="max-w-md w-full text-center">
           <CardContent className="p-8">
             {canLoginImmediately ? (
@@ -159,7 +159,7 @@ export default function JoinPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-8 bg-gradient-to-br from-brand-green-light/30 to-brand-orange-light/30">
+    <div className="flex min-h-screen items-center justify-center p-8 bg-[#06101c]">
       <Card className="max-w-lg w-full">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">

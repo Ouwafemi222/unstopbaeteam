@@ -75,7 +75,7 @@ export function TeamPhotoShowcase() {
           <UtMark className="h-12 w-12 text-base" />
           <div>
             <p className="text-xl font-bold text-white leading-tight drop-shadow-sm">UNSTOPPABLE</p>
-            <p className="text-sm font-semibold text-brand-orange-light">TEAM</p>
+            <p className="text-sm font-semibold text-[#f0c14b]">TEAM</p>
           </div>
         </div>
         <p className="text-white/95 text-sm leading-relaxed max-w-sm drop-shadow-sm">
@@ -94,7 +94,7 @@ export function TeamPhotoShowcase() {
                 setPhase("enter");
               }}
               className={`h-1.5 rounded-full transition-all duration-500 ${
-                i === index ? "w-8 bg-white" : "w-1.5 bg-white/45 hover:bg-white/70"
+                i === index ? "w-8 bg-[#f0c14b]" : "w-1.5 bg-white/45 hover:bg-white/70"
               }`}
             />
           ))}

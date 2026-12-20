@@ -7,10 +7,10 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-brand-green text-white hover:bg-brand-green-dark shadow-sm",
-        secondary: "bg-brand-orange text-white hover:bg-brand-orange-dark shadow-sm",
-        outline: "border border-neutral-200 bg-white hover:bg-neutral-50 text-neutral-700",
-        ghost: "hover:bg-neutral-100 text-neutral-700",
+        default: "bg-brand-green text-[#071833] hover:bg-brand-green-dark shadow-sm",
+        secondary: "bg-brand-orange text-[#071833] hover:bg-brand-orange-dark shadow-sm",
+        outline: "border border-[#f0c14b]/25 bg-[#0c1a30] hover:bg-[#12243f] text-[#f4f0e6]",
+        ghost: "hover:bg-[#12243f] text-[#d5deee]",
         destructive: "bg-red-600 text-white hover:bg-red-700",
         link: "text-brand-green underline-offset-4 hover:underline",
       },

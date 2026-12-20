@@ -1011,7 +1011,7 @@ export function TeamChatDesk({
                 ) : null}
               </div>
             </div>
-            <div className="relative min-h-0 flex-1 overflow-hidden bg-[#faf8f9]">
+            <div className="relative min-h-0 flex-1 overflow-hidden bg-[#06101c]">
               <ChatBackdrop
                 meId={meId}
                 otherId={active.otherId}

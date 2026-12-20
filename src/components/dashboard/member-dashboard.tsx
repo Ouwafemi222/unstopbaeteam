@@ -168,17 +168,17 @@ export async function MemberDashboard({ member, sponsorName, isSuperAdmin }: Mem
       <LiveTeamPulseLazy />
       <IncentiveBillboard teamMemberId={profile.id} />
 
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand-green via-brand-green-dark to-emerald-900 text-white px-6 py-8 md:px-10 md:py-10 shadow-lg">
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#040b18] via-[#0b1d3a] to-[#12305f] text-white px-6 py-8 md:px-10 md:py-10 shadow-lg">
         <div className="absolute top-0 right-0 w-64 h-64 rounded-full bg-white/5 -translate-y-1/2 translate-x-1/2" />
         <div className="absolute bottom-0 left-0 w-40 h-40 rounded-full bg-white/5 translate-y-1/2 -translate-x-1/4" />
 
         <div className="relative flex flex-col sm:flex-row sm:items-start sm:justify-between gap-6">
           <div>
-            <p className="text-emerald-200 text-sm font-medium uppercase tracking-widest">
+            <p className="text-[#f0c14b] text-sm font-medium uppercase tracking-widest">
               {greeting}
             </p>
             <h1 className="text-3xl md:text-4xl font-extrabold mt-1">{displayName} 👋</h1>
-            <p className="text-emerald-100/80 mt-2 text-sm md:text-base max-w-lg">
+            <p className="text-[#d5deee] mt-2 text-sm md:text-base max-w-lg">
               Welcome to your dashboard — track your accounts, earnings, and goals all in one place.
             </p>
             {profile.status && (
@@ -193,7 +193,7 @@ export async function MemberDashboard({ member, sponsorName, isSuperAdmin }: Mem
             <Link href="/my-accounts/new">
               <Button
                 size="sm"
-                className="bg-white text-brand-green hover:bg-emerald-50 font-semibold shadow"
+                className="bg-[#f0c14b] text-[#071833] hover:bg-[#d4a017] font-semibold shadow"
               >
                 <Plus className="h-4 w-4 mr-1" />
                 Add Account

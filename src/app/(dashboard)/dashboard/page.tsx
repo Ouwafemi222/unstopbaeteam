@@ -167,13 +167,13 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
   const weeklyMissing = Math.max(0, (members?.length ?? 0) - weeklySubmitted);
 
   const stats = [
-    { label: "Total Team Members", value: totalMembers ?? 0, icon: Users, color: "text-brand-green" },
-    { label: "Total Fiverr Accounts", value: totalAccounts ?? 0, icon: Briefcase, color: "text-brand-orange" },
-    { label: "Accounts Added Today", value: accountsAddedToday ?? 0, icon: Briefcase, color: "text-emerald-600" },
-    { label: "Accounts Opened (period)", value: accountsThisMonth ?? 0, icon: TrendingUp, color: "text-blue-600" },
-    { label: "Messages This Period", value: publicMessages.length, icon: MessageSquare, color: "text-violet-600" },
-    { label: "Members With Messages", value: membersWithMessages, icon: Users, color: "text-emerald-600" },
-    { label: "Zero Messages", value: membersWithZero, icon: AlertTriangle, color: "text-red-500" },
+    { label: "Total Team Members", value: totalMembers ?? 0, icon: Users, color: "text-[#f0c14b]" },
+    { label: "Total Fiverr Accounts", value: totalAccounts ?? 0, icon: Briefcase, color: "text-[#f0c14b]" },
+    { label: "Accounts Added Today", value: accountsAddedToday ?? 0, icon: Briefcase, color: "text-[#f0c14b]" },
+    { label: "Accounts Opened (period)", value: accountsThisMonth ?? 0, icon: TrendingUp, color: "text-[#f0c14b]" },
+    { label: "Messages This Period", value: publicMessages.length, icon: MessageSquare, color: "text-[#f0c14b]" },
+    { label: "Members With Messages", value: membersWithMessages, icon: Users, color: "text-[#f0c14b]" },
+    { label: "Zero Messages", value: membersWithZero, icon: AlertTriangle, color: "text-[#ff8b8b]" },
   ];
 
   const zeroMessageMembers = members?.filter((m) => !memberMessageCounts.has(m.id)) ?? [];
@@ -247,7 +247,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
             >
               <CardContent className="p-4">
                 <div className="flex items-center justify-between mb-2">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-neutral-100">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#12243f]">
                     <stat.icon className={`h-4.5 w-4.5 ${stat.color}`} />
                   </div>
                 </div>
@@ -264,7 +264,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
           {topMemberName && (
             <Card className="tile-3d overflow-hidden border-brand-green/25 bg-gradient-to-br from-brand-green-light/40 via-white to-white">
               <CardContent className="p-5 flex items-center gap-4">
-                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-green text-white shadow-md shadow-brand-green/30">
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-green text-[#071833] shadow-md shadow-brand-green/30">
                   <TrendingUp className="h-7 w-7" />
                 </div>
                 <div>

@@ -112,7 +112,7 @@ export default async function ChatOversightPage({
   const openChat = chats.find((chat) => chat.id === openId) ?? null;
 
   return (
-    <div className="-m-4 flex h-[calc(100dvh-4rem)] flex-col overflow-hidden bg-[#faf8f9] lg:-m-6">
+    <div className="-m-4 flex h-[calc(100dvh-4rem)] flex-col overflow-hidden bg-[#06101c] lg:-m-6">
       <div className="flex shrink-0 items-center justify-between gap-3 border-b border-neutral-200 bg-white px-4 py-3 lg:px-6">
         <h1 className="flex items-center gap-2 text-lg font-bold text-neutral-900">
           <Eye className="h-5 w-5 text-[#7b1e3a]" />
@@ -164,7 +164,7 @@ export default async function ChatOversightPage({
                 </p>
                 <p className="mt-0.5 text-xs text-neutral-500">Started {lagos(openChat.created_at)}</p>
               </div>
-              <div className="min-h-0 flex-1 overflow-y-auto bg-[#faf8f9]">
+              <div className="min-h-0 flex-1 overflow-y-auto bg-[#06101c]">
                 <div className="flex min-h-full flex-col justify-end gap-3 px-4 py-4">
                   {messages.length === 0 ? (
                     <p className="py-10 text-center text-sm text-neutral-500">They have not sent a message yet.</p>

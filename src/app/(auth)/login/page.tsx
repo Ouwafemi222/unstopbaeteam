@@ -151,7 +151,7 @@ function LoginForm() {
     <div className="flex min-h-screen">
       <TeamPhotoShowcase />
 
-      <div className="flex flex-1 items-center justify-center p-8 bg-neutral-50">
+      <div className="flex flex-1 items-center justify-center p-8 bg-[#06101c]">
         <div className="w-full max-w-md">
           <div className="lg:hidden flex items-center gap-3 mb-8">
             <UtMark className="h-12 w-12 text-base" />

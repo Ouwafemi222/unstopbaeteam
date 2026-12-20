@@ -66,7 +66,7 @@ export function AdminWelcomeHero({
   return (
     <section className="slab-3d relative overflow-hidden rounded-[1.75rem] border border-brand-green/20">
       {/* Full-bleed brand atmosphere */}
-      <div className="absolute inset-0 bg-gradient-to-br from-emerald-950 via-brand-green-dark to-emerald-800" />
+      <div className="absolute inset-0 bg-gradient-to-br from-[#040b18] via-[#0b1d3a] to-[#12305f]" />
       <div className="pointer-events-none absolute -right-20 -top-24 h-80 w-80 rounded-full bg-brand-orange/25 blur-3xl" />
       <div className="pointer-events-none absolute -left-16 bottom-0 h-64 w-64 rounded-full bg-brand-green/40 blur-3xl" />
       <div className="pointer-events-none absolute inset-0 opacity-30 bg-[radial-gradient(circle_at_70%_0%,rgba(255,255,255,0.18),transparent_50%)]" />
@@ -83,12 +83,12 @@ export function AdminWelcomeHero({
         <div className="flex flex-col xl:flex-row xl:items-start xl:justify-between gap-6">
           <div className="max-w-2xl text-white">
             <div className="flex flex-wrap items-center gap-2">
-              <p className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.2em] text-emerald-100 backdrop-blur">
+              <p className="inline-flex items-center gap-1.5 rounded-full border border-[#f0c14b]/30 bg-[#f0c14b]/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.2em] text-[#f0c14b] backdrop-blur">
                 <Sparkles className="h-3.5 w-3.5 text-brand-orange" />
                 Unstoppable Team
               </p>
               {isSuperAdmin && (
-                <span className="inline-flex items-center rounded-full bg-brand-orange px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-white">
+                <span className="inline-flex items-center rounded-full bg-brand-orange px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-[#071833]">
                   Super Admin
                 </span>
               )}
@@ -97,7 +97,7 @@ export function AdminWelcomeHero({
             <h1 className="mt-4 text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-[1.05]">
               {getGreeting()}, {firstName}
             </h1>
-            <p className="mt-3 text-sm sm:text-base text-emerald-50/85 max-w-xl leading-relaxed">
+            <p className="mt-3 text-sm sm:text-base text-[#d5deee] max-w-xl leading-relaxed">
               Command center for{" "}
               <span className="font-semibold text-white">{formatYearMonthLabel(yearMonth)}</span>
               — watch the live stream, chase missing weekly logs, and keep the team moving.
@@ -105,7 +105,7 @@ export function AdminWelcomeHero({
 
             <div className="mt-5 flex flex-wrap gap-2.5">
               <Link href="/weekly-activity">
-                <Button className="bg-white text-brand-green-dark hover:bg-emerald-50 font-semibold shadow-md">
+                <Button className="bg-[#f0c14b] text-[#071833] hover:bg-[#d4a017] font-semibold shadow-md">
                   Review weekly activity
                   <ArrowRight className="h-4 w-4 ml-1" />
                 </Button>
@@ -195,7 +195,7 @@ export function AdminWelcomeHero({
 
         {/* Quick links */}
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-100/70 mb-2.5 px-0.5">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-[#f0c14b]/80 mb-2.5 px-0.5">
             Jump to
           </p>
           <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
@@ -208,7 +208,7 @@ export function AdminWelcomeHero({
                 <item.icon
                   className={cn(
                     "h-5 w-5 transition-colors",
-                    item.tone === "orange" ? "text-brand-orange group-hover:text-brand-orange-dark" : "text-emerald-200 group-hover:text-brand-green"
+                    item.tone === "orange" ? "text-brand-orange group-hover:text-brand-orange-dark" : "text-[#f0c14b] group-hover:text-brand-green"
                   )}
                 />
                 <span className="text-xs font-semibold truncate w-full">{item.label}</span>
@@ -245,11 +245,11 @@ function Snapshot({
       style={{ animationDelay: `${delay * 70}ms` }}
     >
       <div className="flex items-start justify-between gap-2">
-        <p className="text-[11px] font-bold uppercase tracking-wide text-emerald-100/75">{label}</p>
-        <Icon className="h-4 w-4 text-emerald-200/80 shrink-0" />
+        <p className="text-[11px] font-bold uppercase tracking-wide text-[#f0c14b]/80">{label}</p>
+        <Icon className="h-4 w-4 text-[#f0c14b] shrink-0" />
       </div>
       <p className="text-3xl md:text-4xl font-extrabold tabular-nums mt-2 tracking-tight">{value}</p>
-      <p className={cn("text-xs mt-1", alert ? "text-brand-orange font-medium" : "text-emerald-100/70")}>
+      <p className={cn("text-xs mt-1", alert ? "text-brand-orange font-medium" : "text-[#b7c3d6]")}>
         {hint}
       </p>
     </div>
