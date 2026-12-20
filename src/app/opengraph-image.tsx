@@ -15,7 +15,7 @@ export default function OpenGraphImage() {
           flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
-          background: "#5c1228",
+          background: "#071833",
           color: "white",
           fontFamily: "system-ui, sans-serif",
         }}
@@ -28,12 +28,11 @@ export default function OpenGraphImage() {
             width: 120,
             height: 120,
             borderRadius: 28,
-            background: "#5c1228",
-            border: "4px solid #e4c48a",
+            background: "#071833",
+            color: "#f0c14b",
             fontSize: 56,
-            fontWeight: 700,
-            letterSpacing: 2,
-            fontFamily: "Georgia, Times New Roman, serif",
+            fontWeight: 800,
+            letterSpacing: 1,
             marginBottom: 32,
           }}
         >
