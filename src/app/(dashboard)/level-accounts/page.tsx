@@ -111,8 +111,8 @@ export default async function LevelAccountsPage() {
         <p className="text-xs font-bold uppercase tracking-wider text-[#7b1e3a]">After the account is open</p>
         <h1 className="mt-1 text-2xl font-extrabold text-neutral-900">Level account</h1>
         <p className="mt-1 max-w-2xl text-sm text-neutral-500">
-          A new Fiverr account starts as a new account. Record each month here: the name, the level, orders completed,
-          orders cancelled, reviews, and the pictures for each.
+          A new Fiverr account starts as a new account. Search the accounts on this page, then record each month: the name,
+          the level, orders completed, orders cancelled, reviews, and the pictures for each.
         </p>
       </div>
       {missingTable ? (

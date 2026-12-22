@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Search } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -9,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { SellerLevelBadge } from "@/components/shared/status-badges";
-import { SELLER_LEVELS, type SellerLevel } from "@/lib/accounts/seller-level";
+import { SELLER_LEVELS, sellerLevelLabel, type SellerLevel } from "@/lib/accounts/seller-level";
 import { shrinkEvidenceImage } from "@/lib/accounts/shrink-evidence";
 import { levelAccountEvidencePath, uploadMemberImage } from "@/lib/storage/member-uploads";
 
@@ -58,8 +59,30 @@ export function LevelAccountDesk({
   showMember: boolean;
 }) {
   const router = useRouter();
+  const [search, setSearch] = useState("");
   const [accountId, setAccountId] = useState(accounts[0]?.id ?? "");
   const [yearMonth, setYearMonth] = useState(months[0] ?? "");
+  const query = search.trim().toLowerCase();
+  const visibleAccounts = useMemo(() => {
+    if (!query) return accounts;
+    return accounts.filter((item) => {
+      const recordedNames = records
+        .filter((row) => row.accountId === item.id)
+        .map((row) => row.accountName)
+        .join(" ");
+      const haystack = [
+        item.username,
+        item.displayName,
+        item.memberName,
+        sellerLevelLabel(item.sellerLevel),
+        recordedNames,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(query);
+    });
+  }, [accounts, query, records]);
   const account = accounts.find((item) => item.id === accountId) ?? null;
   const existing = records.find((row) => row.accountId === accountId && row.yearMonth === yearMonth) ?? null;
   const [accountName, setAccountName] = useState(existing?.accountName || account?.displayName || account?.username || "");
@@ -98,6 +121,15 @@ export function LevelAccountDesk({
     setReviews(String(saved?.reviewCount ?? 0));
     setFiles({ completed: [], cancelled: [], review: [] });
   }
+
+  useEffect(() => {
+    if (!query) return;
+    if (visibleAccounts.some((item) => item.id === accountId)) return;
+    const first = visibleAccounts[0];
+    if (first) chooseAccount(first.id);
+    // chooseAccount closes over the current month and records.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query, visibleAccounts, accountId]);
 
   function chooseMonth(month: string) {
     const saved = records.find((row) => row.accountId === accountId && row.yearMonth === month);
@@ -172,11 +204,66 @@ export function LevelAccountDesk({
 
   return (
     <div className="space-y-6">
+      <div className="rounded-2xl border bg-white p-4">
+        <Label htmlFor="level-account-search">Search accounts on this page</Label>
+        <div className="relative mt-2">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
+          <Input
+            id="level-account-search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search by account name, username, member, or level"
+            className="h-11 pl-10"
+            aria-label="Search level accounts"
+          />
+        </div>
+        <p className="mt-2 text-xs text-neutral-500">
+          {query
+            ? `${visibleAccounts.length} of ${accounts.length} match “${search.trim()}”`
+            : `${accounts.length} account${accounts.length === 1 ? "" : "s"} on this page`}
+        </p>
+        {visibleAccounts.length > 0 ? (
+          <ul className="mt-3 max-h-72 space-y-1 overflow-y-auto">
+            {visibleAccounts.map((item) => (
+              <li key={item.id}>
+                <button
+                  type="button"
+                  onClick={() => chooseAccount(item.id)}
+                  className={`flex w-full items-center justify-between gap-3 rounded-xl border px-3 py-2 text-left ${
+                    item.id === accountId ? "border-[#f0c14b] bg-[#12243f]" : "border-neutral-200 bg-white"
+                  }`}
+                >
+                  <span>
+                    <span className="block text-sm font-semibold text-neutral-900">
+                      {item.displayName || item.username}
+                    </span>
+                    <span className="text-xs text-neutral-500">
+                      {showMember ? `${item.memberName} · ` : ""}
+                      {item.username}
+                    </span>
+                  </span>
+                  <SellerLevelBadge level={item.sellerLevel} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-3 text-sm text-neutral-500">No accounts match that search.</p>
+        )}
+      </div>
+
       <div className="grid gap-4 rounded-2xl border bg-white p-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="level-account">Account</Label>
-          <Select id="level-account" value={accountId} onChange={(event) => chooseAccount(event.target.value)}>
-            {accounts.map((item) => (
+          <Select
+            id="level-account"
+            value={visibleAccounts.some((item) => item.id === accountId) ? accountId : ""}
+            onChange={(event) => {
+              if (event.target.value) chooseAccount(event.target.value);
+            }}
+          >
+            {visibleAccounts.length === 0 ? <option value="">No matching account</option> : null}
+            {visibleAccounts.map((item) => (
               <option key={item.id} value={item.id}>
                 {showMember ? `${item.memberName} · ` : ""}
                 {item.displayName || item.username}
@@ -263,7 +350,11 @@ export function LevelAccountDesk({
         </section>
       ))}
 
-      <Button type="button" onClick={() => void save()} disabled={saving || !accountName.trim()}>
+      <Button
+        type="button"
+        onClick={() => void save()}
+        disabled={saving || !accountName.trim() || !visibleAccounts.some((item) => item.id === accountId)}
+      >
         {saving ? "Saving…" : "Save this month"}
       </Button>
 
