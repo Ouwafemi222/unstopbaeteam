@@ -3,6 +3,7 @@ import { getUserScope } from "@/lib/auth/scope";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { isSellerLevel } from "@/lib/accounts/seller-level";
+import { ensureLevelAccount } from "@/lib/accounts/ensure-level-account";
 
 const KINDS = ["completed", "cancelled", "review"] as const;
 
@@ -19,7 +20,7 @@ export async function POST(request: Request) {
   }
 
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
-  const accountId = typeof body?.accountId === "string" ? body.accountId : "";
+  let accountId = typeof body?.accountId === "string" ? body.accountId : "";
   const yearMonth = typeof body?.yearMonth === "string" ? body.yearMonth : "";
   const accountName = typeof body?.accountName === "string" ? body.accountName.trim() : "";
   const sellerLevel = body?.sellerLevel;
@@ -27,12 +28,26 @@ export async function POST(request: Request) {
   const ordersCancelled = asCount(body?.ordersCancelled);
   const reviewCount = asCount(body?.reviewCount);
   const evidence = (body?.evidence ?? {}) as Record<string, unknown>;
+  const link = typeof body?.link === "string" ? body.link : "";
+  const memberId = typeof body?.memberId === "string" ? body.memberId : null;
 
-  if (!accountId || !/^\d{4}-\d{2}$/.test(yearMonth) || !accountName) {
+  if (!/^\d{4}-\d{2}$/.test(yearMonth) || !accountName) {
     return NextResponse.json({ error: "Choose the account, the month, and the name." }, { status: 400 });
   }
   if (!isSellerLevel(sellerLevel) || ordersCompleted == null || ordersCancelled == null || reviewCount == null) {
     return NextResponse.json({ error: "Enter the level, completed orders, cancelled orders, and reviews." }, { status: 400 });
+  }
+
+  if (!accountId && link) {
+    const ensured = await ensureLevelAccount({ scope, link, memberId });
+    if (!ensured.account) {
+      return NextResponse.json({ error: ensured.error || "Could not add that account." }, { status: ensured.status ?? 400 });
+    }
+    accountId = ensured.account.id;
+  }
+
+  if (!accountId) {
+    return NextResponse.json({ error: "Choose the account, the month, and the name." }, { status: 400 });
   }
 
   const supabase = await createClient();

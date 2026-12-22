@@ -6,6 +6,7 @@ import { getMemberImageUrl } from "@/lib/storage/member-uploads";
 import {
   LevelAccountDesk,
   type LevelAccountOption,
+  type LevelMemberOption,
   type LevelMonthRecord,
 } from "@/components/accounts/level-account-desk";
 
@@ -60,6 +61,19 @@ export default async function LevelAccountsPage() {
     };
   });
 
+  const members: LevelMemberOption[] = [];
+  if (showTeam) {
+    const { data: memberRows } = await supabase
+      .from("team_members")
+      .select("id, full_name")
+      .eq("status", "active")
+      .is("access_removed_at", null)
+      .order("full_name");
+    for (const row of memberRows ?? []) {
+      members.push({ id: row.id, fullName: row.full_name });
+    }
+  }
+
   const accountIds = accounts.map((account) => account.id);
   const records: LevelMonthRecord[] = [];
   let missingTable = false;
@@ -103,16 +117,19 @@ export default async function LevelAccountsPage() {
         evidence: evidenceByRecord.get(row.id) ?? [],
       });
     }
+  } else {
+    const { error } = await supabase.from("account_month_records").select("id").limit(1);
+    if (error) missingTable = true;
   }
 
   return (
     <div className="space-y-6">
       <div>
-        <p className="text-xs font-bold uppercase tracking-wider text-[#7b1e3a]">After the account is open</p>
-        <h1 className="mt-1 text-2xl font-extrabold text-neutral-900">Level account</h1>
-        <p className="mt-1 max-w-2xl text-sm text-neutral-500">
-          A new Fiverr account starts as a new account. Search the accounts on this page, then record each month: the name,
-          the level, orders completed, orders cancelled, reviews, and the pictures for each.
+        <p className="text-xs font-bold uppercase tracking-wider text-[#f0c14b]">After the account is open</p>
+        <h1 className="mt-1 text-2xl font-extrabold text-[#f4f0e6]">Level account</h1>
+        <p className="mt-1 max-w-2xl text-sm text-[#8ea0b8]">
+          Paste a Fiverr link to add an account that is not on the website yet. Then record the month: the name, the level,
+          orders completed, orders cancelled, reviews, and the pictures for each.
         </p>
       </div>
       {missingTable ? (
@@ -120,7 +137,14 @@ export default async function LevelAccountsPage() {
           Run the level account SQL in Supabase, then open this page again.
         </p>
       ) : (
-        <LevelAccountDesk accounts={accounts} records={records} months={recentMonths(currentYearMonth())} showMember={showTeam} />
+        <LevelAccountDesk
+          accounts={accounts}
+          records={records}
+          months={recentMonths(currentYearMonth())}
+          showMember={showTeam}
+          members={members}
+          defaultMemberId={scope.teamMember?.id ?? ""}
+        />
       )}
     </div>
   );
