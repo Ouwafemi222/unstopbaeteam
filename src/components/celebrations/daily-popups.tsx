@@ -49,8 +49,10 @@ export function DailyPopups({
       let liveHolidays: LiveHoliday[] | null = null;
       try {
         const res = await fetch("/api/holidays/today");
-        const data = (await res.json()) as { holidays: LiveHoliday[]; live: boolean };
-        if (data.live) liveHolidays = data.holidays;
+        const data = (await res.json().catch(() => null)) as
+          | { holidays: LiveHoliday[]; live: boolean }
+          | null;
+        if (data?.live) liveHolidays = data.holidays;
       } catch {
         // fall back to built-in holidays
       }

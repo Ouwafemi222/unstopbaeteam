@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Bell, CheckCheck, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -21,6 +21,8 @@ export function NotificationBell() {
   const [unreadCount, setUnreadCount] = useState(0);
   const [markingId, setMarkingId] = useState<string | null>(null);
   const [markingAll, setMarkingAll] = useState(false);
+  const knownIdsRef = useRef<Set<string> | null>(null);
+  const bootstrappedRef = useRef(false);
 
   const load = useCallback(async () => {
     try {
@@ -28,6 +30,29 @@ export function NotificationBell() {
       if (!res.ok) return;
       const data = await res.json();
       const next: Notification[] = data.notifications ?? [];
+
+      if (bootstrappedRef.current && knownIdsRef.current) {
+        for (const n of next) {
+          if (!knownIdsRef.current.has(n.id) && !n.read_at) {
+            const shown = presentAccountAddedNotification(n);
+            toast(shown.title, {
+              description: shown.message,
+              duration: 10_000,
+              action: n.link
+                ? {
+                    label: "Review",
+                    onClick: () => {
+                      window.location.assign(n.link!);
+                    },
+                  }
+                : undefined,
+            });
+          }
+        }
+      }
+
+      knownIdsRef.current = new Set(next.map((n) => n.id));
+      bootstrappedRef.current = true;
       setNotifications(next);
       setUnreadCount(data.unreadCount ?? 0);
     } catch {
@@ -37,7 +62,7 @@ export function NotificationBell() {
 
   useEffect(() => {
     load();
-    const interval = setInterval(load, 25_000);
+    const interval = setInterval(load, 10_000);
     return () => clearInterval(interval);
   }, [load]);
 
@@ -123,7 +148,7 @@ export function NotificationBell() {
     <div className="relative">
       <button
         type="button"
-        className="relative rounded-lg p-2 text-neutral-500 hover:bg-neutral-100"
+        className="relative rounded-lg p-2 text-[#f0c14b] hover:bg-[#12243f]"
         onClick={() => setOpen((v) => !v)}
         aria-label="Notifications"
         aria-expanded={open}
@@ -145,7 +170,7 @@ export function NotificationBell() {
             onClick={() => setOpen(false)}
           />
           <div
-            className="absolute right-0 z-50 mt-2 w-80 rounded-xl border bg-white shadow-lg"
+            className="notification-panel absolute right-0 z-50 mt-2 w-80 rounded-xl border border-[#f0c14b]/25 bg-[#0c1a30] text-[#f4f0e6] shadow-lg"
             onClick={(e) => e.stopPropagation()}
             onPointerDown={(e) => e.stopPropagation()}
           >
@@ -180,8 +205,8 @@ export function NotificationBell() {
                   return (
                   <div
                     key={n.id}
-                    className={`border-b px-4 py-3 text-sm ${
-                      n.read_at ? "bg-white" : "bg-brand-green-light/20"
+                    className={`border-b border-[#f0c14b]/10 px-4 py-3 text-sm ${
+                      n.read_at ? "bg-[#0c1a30]" : "bg-[#12243f]"
                     }`}
                   >
                     <p className="font-medium text-neutral-900">{shown.title}</p>

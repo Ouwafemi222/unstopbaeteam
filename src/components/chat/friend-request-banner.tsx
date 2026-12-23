@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,21 @@ export function FriendRequestBanner() {
   const router = useRouter();
   const { incoming } = useFriendRequests(true);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const told = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    for (const item of incoming) {
+      if (told.current.has(item.id)) continue;
+      told.current.add(item.id);
+      toast(`${item.name} sent you a friend request`, {
+        duration: 12_000,
+        action: {
+          label: "Open",
+          onClick: () => router.push("/team-chat"),
+        },
+      });
+    }
+  }, [incoming, router]);
 
   if (pathname === "/team-chat" || incoming.length === 0) return null;
 
@@ -32,9 +47,9 @@ export function FriendRequestBanner() {
       {incoming.map((item) => (
         <div
           key={item.id}
-          className="flex items-center justify-between gap-3 rounded-2xl border-2 border-[#7b1e3a] bg-white px-4 py-3 shadow-lg"
+          className="flex items-center justify-between gap-3 rounded-2xl border-2 border-[#f0c14b]/50 bg-[#0c1a30] px-4 py-3 shadow-lg"
         >
-          <p className="text-sm font-semibold text-[#5c1228]">{item.name} sent you a friend request</p>
+          <p className="text-sm font-semibold text-[#f4f0e6]">{item.name} sent you a friend request</p>
           <Button type="button" size="sm" disabled={busyId === item.memberId} onClick={() => accept(item.memberId)}>
             Accept
           </Button>

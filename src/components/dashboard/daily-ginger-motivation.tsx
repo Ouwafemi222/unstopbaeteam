@@ -3,6 +3,7 @@
 import { useEffect, useMemo } from "react";
 import { Flame, PartyPopper, Sparkles, Trophy, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { OverlayPortal } from "@/components/shared/overlay-portal";
 
 const STORAGE_KEY = "ut_daily_ginger_v1";
 
@@ -106,6 +107,7 @@ export function DailyGingerMotivation({
   }
 
   return (
+    <OverlayPortal>
     <div className="fixed inset-0 z-[78] flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-[#2a0a14]/70 backdrop-blur-sm" onClick={close} />
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
@@ -125,7 +127,7 @@ export function DailyGingerMotivation({
         ))}
       </div>
 
-      <div className="relative w-full max-w-md overflow-hidden rounded-3xl border border-white/15 bg-gradient-to-br from-[#5c1228] via-[#7b1e3a] to-[#3d0c1c] p-8 text-center text-white shadow-2xl order-win-pop">
+      <div className="celebration-card relative w-full max-w-md overflow-hidden rounded-3xl border border-[#f0c14b]/35 bg-[#0c1a30] p-8 text-center text-[#f4f0e6] shadow-2xl order-win-pop">
         <button
           type="button"
           onClick={close}
@@ -135,7 +137,7 @@ export function DailyGingerMotivation({
           <X className="h-4 w-4" />
         </button>
 
-        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-white text-[#7b1e3a] shadow-lg order-win-bounce">
+        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#f0c14b] text-[#071833] shadow-lg order-win-bounce">
           <Flame className="h-8 w-8" />
         </div>
         <p className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-rose-100">
@@ -159,7 +161,7 @@ export function DailyGingerMotivation({
         <div className="mt-6 flex justify-center">
           <Button
             onClick={close}
-            className="bg-white text-[#5c1228] hover:bg-rose-50 font-semibold gap-2"
+            className="celebration-action bg-[#f0c14b] text-[#071833] hover:bg-[#d4a017] font-semibold gap-2"
           >
             <PartyPopper className="h-4 w-4" />
             I&apos;m ready — let&apos;s go
@@ -167,5 +169,6 @@ export function DailyGingerMotivation({
         </div>
       </div>
     </div>
+    </OverlayPortal>
   );
 }

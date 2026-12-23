@@ -6,11 +6,12 @@ import { createClient } from "@/lib/supabase/client";
 import { isFiveStarLiveEvent } from "@/lib/live/five-star-event";
 import { formatStarRating, ratingFromSummary, starFillPercent } from "@/lib/incentives/star-rating";
 import { memberIdIsRemoved } from "@/lib/members/visibility";
+import { OverlayPortal } from "@/components/shared/overlay-portal";
 import type { TeamLiveEvent } from "@/types/database";
 
 const STAR_STEP_MS = 200;
 const NAME_HOLD_MS = 3200;
-const CATCH_UP_MS = 15_000;
+const CATCH_UP_MS = 3 * 60_000;
 
 type Champ = { id: string; name: string; rating?: number };
 
@@ -95,14 +96,22 @@ export function FiveStarChamp() {
     let cancelled = false;
 
     async function boot() {
+      const byId = new Map<string, TeamLiveEvent>();
+      const response = await fetch("/api/live-events", { cache: "no-store" });
+      if (response.ok) {
+        const body = (await response.json().catch(() => null)) as { events?: TeamLiveEvent[] } | null;
+        for (const event of body?.events ?? []) byId.set(event.id, event);
+      }
       const { data } = await supabase
         .from("team_live_events")
         .select("id, kind, actor_name, summary, team_member_id, created_at")
         .order("created_at", { ascending: false })
-        .limit(12);
+        .limit(20);
+      for (const event of (data as TeamLiveEvent[]) ?? []) byId.set(event.id, event);
+      const rows = [...byId.values()];
       if (cancelled) return;
       const now = Date.now();
-      for (const row of (data as TeamLiveEvent[]) ?? []) {
+      for (const row of rows) {
         if (!isFiveStarLiveEvent(row)) continue;
         const age = now - new Date(row.created_at).getTime();
         if (age > CATCH_UP_MS) continue;
@@ -114,7 +123,7 @@ export function FiveStarChamp() {
       }
     }
 
-    boot();
+    void boot();
 
     const channel = supabase
       .channel("five-star-champ")
@@ -135,8 +144,13 @@ export function FiveStarChamp() {
       )
       .subscribe();
 
+    const interval = setInterval(() => {
+      void boot();
+    }, 8000);
+
     return () => {
       cancelled = true;
+      clearInterval(interval);
       window.removeEventListener("five-star-champ", onLocal);
       void supabase.removeChannel(channel);
     };
@@ -156,9 +170,10 @@ export function FiveStarChamp() {
         : `${Math.min(lit, 5)} stars`;
 
   return (
+    <OverlayPortal>
     <div className="fixed inset-0 z-[85] flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-[#3d0c1c]/75 backdrop-blur-sm" onClick={finish} />
-      <div className="relative w-full max-w-md overflow-hidden rounded-3xl border border-white/20 bg-gradient-to-br from-[#5c1228] via-[#7b1e3a] to-[#3d0c1c] px-6 py-8 text-center text-white shadow-2xl order-win-pop">
+      <div className="celebration-card relative w-full max-w-md overflow-hidden rounded-3xl border border-[#f0c14b]/35 bg-[#0c1a30] px-6 py-8 text-center text-[#f4f0e6] shadow-2xl order-win-pop">
         <button
           type="button"
           onClick={finish}
@@ -199,5 +214,6 @@ export function FiveStarChamp() {
         </div>
       </div>
     </div>
+    </OverlayPortal>
   );
 }

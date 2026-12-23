@@ -43,7 +43,19 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en">
       <body className={`${inter.variable} antialiased`}>
         {children}
-        <Toaster position="bottom-right" richColors closeButton />
+        <Toaster
+          position="bottom-right"
+          richColors
+          closeButton
+          theme="dark"
+          toastOptions={{
+            style: {
+              background: "#0c1a30",
+              color: "#f4f0e6",
+              border: "1px solid rgba(240, 193, 75, 0.35)",
+            },
+          }}
+        />
       </body>
     </html>
   );

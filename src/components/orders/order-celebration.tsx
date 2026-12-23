@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Gift, PartyPopper, Sparkles, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { OverlayPortal } from "@/components/shared/overlay-portal";
 import { createClient } from "@/lib/supabase/client";
 import {
   enqueueOrderGift,
@@ -63,6 +64,7 @@ export function OrderCelebration({
   if (!open) return null;
 
   return (
+    <OverlayPortal>
     <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-emerald-950/70 backdrop-blur-sm" onClick={onClose} />
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
@@ -83,7 +85,7 @@ export function OrderCelebration({
         ))}
       </div>
 
-      <div className="relative w-full max-w-md overflow-hidden rounded-3xl border border-white/20 bg-gradient-to-br from-[#5c1228] via-[#7b1e3a] to-[#3d0c1c] p-8 text-center text-white shadow-2xl order-win-pop">
+      <div className="celebration-card relative w-full max-w-md overflow-hidden rounded-3xl border border-[#f0c14b]/35 bg-[#0c1a30] p-8 text-center text-[#f4f0e6] shadow-2xl order-win-pop">
         <button
           type="button"
           onClick={onClose}
@@ -93,7 +95,7 @@ export function OrderCelebration({
           <X className="h-4 w-4" />
         </button>
 
-        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-white text-[#7b1e3a] shadow-lg order-win-bounce">
+        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#f0c14b] text-[#071833] shadow-lg order-win-bounce">
           <Gift className="h-8 w-8" />
         </div>
         <p className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-rose-100">
@@ -121,7 +123,7 @@ export function OrderCelebration({
         <div className="mt-6 flex justify-center">
           <Button
             onClick={onClose}
-            className="bg-white text-[#5c1228] hover:bg-rose-50 font-semibold gap-2"
+            className="celebration-action bg-[#f0c14b] text-[#071833] hover:bg-[#d4a017] font-semibold gap-2"
           >
             <PartyPopper className="h-4 w-4" />
             Keep the momentum
@@ -129,6 +131,7 @@ export function OrderCelebration({
         </div>
       </div>
     </div>
+    </OverlayPortal>
   );
 }
 
@@ -213,13 +216,23 @@ export function OrderGiftBroadcast() {
       }, ms + 50);
     }
 
-    async function boot() {
+    async function ingestOrders() {
+      const byId = new Map<string, TeamLiveEvent>();
+      const response = await fetch("/api/live-events", { cache: "no-store" });
+      if (response.ok) {
+        const body = (await response.json().catch(() => null)) as { events?: TeamLiveEvent[] } | null;
+        for (const event of body?.events ?? []) {
+          if (event.kind === "order") byId.set(event.id, event);
+        }
+      }
       const { data } = await supabase
         .from("team_live_events")
         .select("id, kind, actor_name, summary, team_member_id, created_at")
         .eq("kind", "order")
         .order("created_at", { ascending: false })
         .limit(15);
+      for (const event of (data as TeamLiveEvent[]) ?? []) byId.set(event.id, event);
+      const rows = [...byId.values()];
 
       if (cancelled) return;
 
@@ -227,9 +240,7 @@ export function OrderGiftBroadcast() {
       if (cancelled) return;
 
       const now = Date.now();
-      for (const row of ((data as TeamLiveEvent[]) ?? []).filter((event) =>
-        liveEventIsPublic(event, removed)
-      )) {
+      for (const row of rows.filter((event) => liveEventIsPublic(event, removed))) {
         const age = now - new Date(row.created_at).getTime();
         if (age <= ORDER_GIFT_ELIGIBLE_MS) {
           enqueueOrderGift({
@@ -244,7 +255,7 @@ export function OrderGiftBroadcast() {
       armWaitTimer();
     }
 
-    boot();
+    void ingestOrders();
 
     const channel = supabase
       .channel("order-gift-broadcast")
@@ -277,14 +288,28 @@ export function OrderGiftBroadcast() {
     window.addEventListener("focus", onFocus);
     document.addEventListener("visibilitychange", onFocus);
 
-    const interval = setInterval(() => {
+    function onLocal(raw: Event) {
+      const row = (raw as CustomEvent<TeamLiveEvent>).detail;
+      if (!row?.id || row.kind !== "order") return;
+      enqueueOrderGift({
+        id: row.id,
+        actorName: row.actor_name,
+        createdAt: row.created_at,
+      });
       tryShowNext();
-    }, 12_000);
+      armWaitTimer();
+    }
+    window.addEventListener("team-live-event", onLocal);
+
+    const interval = setInterval(() => {
+      void ingestOrders();
+    }, 8000);
 
     return () => {
       cancelled = true;
       if (waitTimer) clearTimeout(waitTimer);
       clearInterval(interval);
+      window.removeEventListener("team-live-event", onLocal);
       void supabase.removeChannel(channel);
       window.removeEventListener("focus", onFocus);
       document.removeEventListener("visibilitychange", onFocus);
@@ -297,6 +322,7 @@ export function OrderGiftBroadcast() {
   const showReveal = phase === "reveal";
 
   return (
+    <OverlayPortal>
     <div className="fixed inset-0 z-[75] flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/55 backdrop-blur-[2px]" onClick={finishShow} />
 
@@ -344,7 +370,7 @@ export function OrderGiftBroadcast() {
         )}
 
         {showReveal && (
-          <div className="w-full max-w-sm rounded-3xl border border-white/20 bg-gradient-to-br from-[#5c1228] via-[#7b1e3a] to-[#3d0c1c] p-7 text-center text-white shadow-2xl order-win-pop">
+          <div className="celebration-card w-full max-w-sm rounded-3xl border border-[#f0c14b]/35 bg-[#0c1a30] p-7 text-center text-[#f4f0e6] shadow-2xl order-win-pop">
             <p className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-rose-100">
               <Sparkles className="h-3.5 w-3.5 text-rose-200" />
               Team order win
@@ -358,7 +384,7 @@ export function OrderGiftBroadcast() {
             </p>
             <Button
               onClick={finishShow}
-              className="mt-5 bg-white text-[#5c1228] hover:bg-rose-50 font-semibold gap-2"
+              className="celebration-action mt-5 bg-[#f0c14b] text-[#071833] hover:bg-[#d4a017] font-semibold gap-2"
             >
               <PartyPopper className="h-4 w-4" />
               Awesome
@@ -367,5 +393,6 @@ export function OrderGiftBroadcast() {
         )}
       </div>
     </div>
+    </OverlayPortal>
   );
 }

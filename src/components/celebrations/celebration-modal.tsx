@@ -3,6 +3,7 @@
 import { useEffect, useMemo } from "react";
 import { PartyPopper, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { OverlayPortal } from "@/components/shared/overlay-portal";
 import type { Celebration } from "@/lib/celebrations/calendar";
 
 export function CelebrationModal({
@@ -34,6 +35,7 @@ export function CelebrationModal({
   }, []);
 
   return (
+    <OverlayPortal>
     <div className="fixed inset-0 z-[78] flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-[#2a0a14]/70 backdrop-blur-sm" onClick={onClose} />
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
@@ -53,7 +55,7 @@ export function CelebrationModal({
         ))}
       </div>
 
-      <div className="relative w-full max-w-md overflow-hidden rounded-3xl border border-white/15 bg-gradient-to-br from-[#5c1228] via-[#7b1e3a] to-[#3d0c1c] p-8 text-center text-white shadow-2xl order-win-pop">
+      <div className="celebration-card relative w-full max-w-md overflow-hidden rounded-3xl border border-[#f0c14b]/35 bg-[#0c1a30] p-8 text-center text-[#f4f0e6] shadow-2xl order-win-pop">
         <button
           type="button"
           onClick={onClose}
@@ -73,7 +75,7 @@ export function CelebrationModal({
         <div className="mt-6 flex justify-center">
           <Button
             onClick={onClose}
-            className="bg-white text-[#5c1228] hover:bg-rose-50 font-semibold gap-2"
+            className="celebration-action bg-[#f0c14b] text-[#071833] hover:bg-[#d4a017] font-semibold gap-2"
           >
             <PartyPopper className="h-4 w-4" />
             Thank you!
@@ -81,5 +83,6 @@ export function CelebrationModal({
         </div>
       </div>
     </div>
+    </OverlayPortal>
   );
 }

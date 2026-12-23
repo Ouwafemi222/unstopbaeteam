@@ -757,6 +757,27 @@ table thead,
   background: rgba(6, 16, 28, 0.48);
 }
 
+.celebration-card {
+  background: #0c1a30 !important;
+  background-image: none !important;
+  color: #f4f0e6 !important;
+  border-color: rgba(240, 193, 75, 0.35) !important;
+}
+
+.celebration-action {
+  background: #f0c14b !important;
+  color: #071833 !important;
+}
+
+.notification-panel,
+.notification-panel * {
+  color: inherit;
+}
+
+.live-pulse-chip {
+  opacity: 1;
+}
+
 .recharts-default-tooltip {
   background: #0c1a30 !important;
   border: 1px solid rgba(240, 193, 75, 0.28) !important;

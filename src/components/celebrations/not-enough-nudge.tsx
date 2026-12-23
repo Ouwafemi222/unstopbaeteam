@@ -3,7 +3,7 @@
 import { useEffect, useMemo } from "react";
 import Link from "next/link";
 import { Briefcase, MessageSquare, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { OverlayPortal } from "@/components/shared/overlay-portal";
 
 export function NotEnoughNudge({
   firstName,
@@ -38,6 +38,7 @@ export function NotEnoughNudge({
   }, []);
 
   return (
+    <OverlayPortal>
     <div className="fixed inset-0 z-[79] flex items-center justify-center overflow-hidden p-4">
       <div className="absolute inset-0 bg-neutral-950/85 backdrop-blur-sm" onClick={onClose} />
 
@@ -99,18 +100,22 @@ export function NotEnoughNudge({
 
         <div className="mt-6 flex flex-col sm:flex-row gap-2 justify-center">
           {noMessages && (
-            <Button asChild className="bg-white text-neutral-900 hover:bg-neutral-100 font-semibold">
-              <Link href="/my-messages/new" onClick={onClose}>
-                Record a message
-              </Link>
-            </Button>
+            <Link
+              href="/my-messages/new"
+              onClick={onClose}
+              className="celebration-action inline-flex h-10 items-center justify-center rounded-lg bg-[#f0c14b] px-4 text-sm font-semibold text-[#071833] hover:bg-[#d4a017]"
+            >
+              Record a message
+            </Link>
           )}
           {noAccounts && (
-            <Button asChild className="bg-white text-neutral-900 hover:bg-neutral-100 font-semibold">
-              <Link href="/my-accounts/new" onClick={onClose}>
-                Add an account
-              </Link>
-            </Button>
+            <Link
+              href="/my-accounts/new"
+              onClick={onClose}
+              className="celebration-action inline-flex h-10 items-center justify-center rounded-lg bg-[#f0c14b] px-4 text-sm font-semibold text-[#071833] hover:bg-[#d4a017]"
+            >
+              Add an account
+            </Link>
           )}
         </div>
         <button
@@ -122,5 +127,6 @@ export function NotEnoughNudge({
         </button>
       </div>
     </div>
+    </OverlayPortal>
   );
 }

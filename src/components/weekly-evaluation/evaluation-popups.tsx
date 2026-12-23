@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { OverlayPortal } from "@/components/shared/overlay-portal";
 
 function useSessionFlag(key: string) {
   const [open, setOpen] = useState(false);
@@ -33,6 +34,7 @@ export function AdminMismatchPopup({
   if (!open || lines.length === 0) return null;
 
   return (
+    <OverlayPortal>
     <div className="fixed inset-0 z-[82] flex items-end justify-center p-4 sm:items-center">
       <div className="absolute inset-0 bg-[#2a0a14]/60" onClick={dismiss} />
       <div className="relative max-h-[80vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl">
@@ -70,6 +72,7 @@ export function AdminMismatchPopup({
         </div>
       </div>
     </div>
+    </OverlayPortal>
   );
 }
 

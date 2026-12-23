@@ -5,6 +5,7 @@ import { ChevronDown, Gift, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { currentYearMonth, lagosYearMonth } from "@/lib/utils/dates";
 import type { Incentive } from "@/types/database";
+import { OverlayPortal } from "@/components/shared/overlay-portal";
 
 const SESSION_KEY = "incentive-entry-seen";
 
@@ -48,8 +49,9 @@ export function IncentiveEntryDrop({ teamMemberId }: { teamMemberId?: string | n
   if (!ready || hidden) return null;
 
   return (
+    <OverlayPortal>
     <div className="pointer-events-none fixed inset-x-0 top-0 z-[70] flex justify-center px-3 pt-3">
-      <div className="incentive-drop pointer-events-auto w-full max-w-md overflow-hidden rounded-2xl border border-[#7b1e3a]/20 bg-white shadow-2xl">
+      <div className="incentive-drop pointer-events-auto w-full max-w-md overflow-hidden rounded-2xl border border-[#f0c14b]/35 bg-[#0c1a30] shadow-2xl">
         {!open ? (
           <button
             type="button"
@@ -100,5 +102,6 @@ export function IncentiveEntryDrop({ teamMemberId }: { teamMemberId?: string | n
         )}
       </div>
     </div>
+    </OverlayPortal>
   );
 }

@@ -15,6 +15,7 @@ import { IncentiveEntryDrop } from "@/components/incentives/incentive-entry-drop
 import { FinePaymentRug } from "@/components/fines/fine-payment-rug";
 import { TeamPresenceBeacon } from "@/components/chat/team-presence";
 import { FriendRequestBanner } from "@/components/chat/friend-request-banner";
+import { TeamLiveAlerts } from "@/components/live/team-live-alerts";
 import type { Profile } from "@/types/database";
 import { cn } from "@/lib/utils";
 
@@ -74,6 +75,7 @@ export function AppShell({
     <div className={cn("flex h-screen bg-[#06101c] text-[#f4f0e6]", isSuperAdmin && "shell-3d")}>
       <DailyPopups displayName={displayName} teamMemberId={teamMemberId ?? null} />
       <FiveStarChamp />
+      <TeamLiveAlerts />
       <IncentiveEntryDrop teamMemberId={teamMemberId ?? null} />
       <FinePaymentRug />
       {teamMemberId ? <TeamPresenceBeacon memberId={teamMemberId} /> : null}
